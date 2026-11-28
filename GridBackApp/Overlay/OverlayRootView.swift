@@ -44,6 +44,7 @@ struct OverlayRootView: View {
     @State private var iconPageOpacity: Double = 0
     @State private var appliedIconPhase: GridFade.Phase = .closed
     @State private var overlayDismissalPending = false
+    @State private var iconMotion = 0
     @State private var iconPress = IconPress()
     @State private var dragHome = CGPoint.zero
     @State private var slideToken = 0
