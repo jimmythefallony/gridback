@@ -99,3 +99,27 @@ public enum SearchKeyRouting {
         return characters
     }
 }
+
+/// The app Return launches while a search is showing. GridBack calls this from its key handler.
+public enum SearchLaunch {
+    public static func id(
+        keyCode: UInt16,
+        characters: String,
+        modifiers: KeyModifiers,
+        isSearching: Bool,
+        columns: Int,
+        resultIDs: [String],
+        selectedIndex: Int
+    ) -> String? {
+        let action = SearchKeyRouting.action(
+            keyCode: keyCode,
+            characters: characters,
+            modifiers: modifiers,
+            isSearching: isSearching,
+            columns: columns
+        )
+        guard case .launchSelected = action else { return nil }
+        guard resultIDs.indices.contains(selectedIndex) else { return nil }
+        return resultIDs[selectedIndex]
+    }
+}
