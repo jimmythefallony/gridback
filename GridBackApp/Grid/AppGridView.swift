@@ -11,6 +11,7 @@ struct AppGridView: View {
     var hiddenFolderID: String?
     var armedID: String?
     var blockLaunch: Bool
+    var neighborSlide: FolderNeighborSlide = .easeInOut(GridReorderMotion.displacedDuration)
     var displayFolders: [AppFolder]? = nil
     var suppressedAppID: String? = nil
     @Environment(\.ink) private var ink
@@ -29,16 +30,31 @@ struct AppGridView: View {
                     }
                 }
             ForEach(Array(items.enumerated()), id: \.element.id) { slot, item in
-                if item.id != hiddenID && item.id != hiddenFolderID {
+                if item.id != hiddenFolderID {
                     tile(item, slot: slot)
                         .position(
                             x: layout.originX + layout.columnCenter(slot),
                             y: layout.rowCenter(slot)
                         )
+                        .animation(Self.slideAnimation(neighborSlide), value: items)
+                        .opacity(item.id == hiddenID ? 0 : 1)
+                        .accessibilityHidden(item.id == hiddenID)
+                        .allowsHitTesting(item.id != hiddenID)
                 }
             }
         }
         .frame(width: layout.pageWidth, height: layout.gridHeight)
+    }
+
+    private static func slideAnimation(_ slide: FolderNeighborSlide) -> Animation? {
+        switch slide {
+        case .still:
+            return nil
+        case .easeInOut(let seconds):
+            return .easeInOut(duration: seconds)
+        case .easeOut(let seconds):
+            return .easeOut(duration: seconds)
+        }
     }
 
     @ViewBuilder

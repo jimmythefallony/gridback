@@ -505,6 +505,18 @@ final class FolderTests: XCTestCase {
         XCTAssertEqual(GridReorderMotion.cancelDuration, 0.22, accuracy: 0.0001)
     }
 
+    func testEscapeReturnHidesTheHomeIconUntilTheSlideFinishes() {
+        let returning = DragReturn.start(heldID: "mail")
+        XCTAssertTrue(returning.homeHidden)
+        XCTAssertTrue(returning.previewRestored)
+        XCTAssertTrue(returning.floating)
+        let done = returning.finished()
+        XCTAssertFalse(done.homeHidden)
+        XCTAssertFalse(done.floating)
+        XCTAssertTrue(done.previewRestored)
+        XCTAssertEqual(done.heldID, "mail")
+    }
+
     func testHoverOpenStaysUntilThePointerLeavesBothTheTileAndThePanel() {
         let tileMin = 360.0
         let tileMax = 440.0

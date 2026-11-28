@@ -166,3 +166,22 @@ public enum FolderNeighborSlide: Equatable, Sendable {
         return .easeInOut(GridReorderMotion.displacedDuration)
     }
 }
+
+/// The Escape slide. The home icon stays hidden while the preview returns with the floating tile.
+public struct DragReturn: Equatable, Sendable {
+    public var heldID: String
+    /// The original order is part of this step, so it can move with the floating tile.
+    public var previewRestored: Bool
+    public var floating: Bool
+
+    public var homeHidden: Bool { floating }
+
+    public static func start(heldID: String) -> DragReturn {
+        DragReturn(heldID: heldID, previewRestored: true, floating: true)
+    }
+
+    /// The slide has finished. Show the real icon and remove the floating tile together.
+    public func finished() -> DragReturn {
+        DragReturn(heldID: heldID, previewRestored: previewRestored, floating: false)
+    }
+}
