@@ -29,6 +29,7 @@ final class GridBackModel: ObservableObject {
     @Published private(set) var fadePhase: GridFade.Phase = .closed
     @Published private(set) var launchError: String?
     @Published private(set) var shortcut: ShortcutChord
+    @Published private(set) var pressedID: String?
     @Published var heldDrag = HeldDrag() {
         didSet {
             if oldValue.isActive, !heldDrag.isActive, !pointerDragActive {
@@ -393,6 +394,10 @@ final class GridBackModel: ObservableObject {
         }
     }
 
+    func setPressedID(_ id: String?) {
+        pressedID = id
+    }
+
     func selectPage(_ page: Int) {
         guard layout.pages.indices.contains(page) else { return }
         currentPage = page
@@ -505,8 +510,16 @@ final class GridBackModel: ObservableObject {
                 requestCloseFolder()
             }
         case .launchSelected:
-            guard searchResults.indices.contains(selectedResultIndex) else { return true }
-            launch(id: searchResults[selectedResultIndex].id)
+            guard let id = SearchLaunch.id(
+                keyCode: SearchKeyRouting.returnKeyCode,
+                characters: "\r",
+                modifiers: [],
+                isSearching: true,
+                columns: layout.metrics.columns,
+                resultIDs: searchResults.map(\.id),
+                selectedIndex: selectedResultIndex
+            ) else { return true }
+            launch(id: id)
         case .moveSelection(let delta):
             let count = searchResults.count
             guard count > 0 else { return true }

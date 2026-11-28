@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Pressing Escape while dragging an icon now slides it back to where it was.
 - Keep the GitHub check tools up to date automatically.
 - Folder-access tests now run in Xcode too.
 - Automatic build and test checks now run on every pull request.

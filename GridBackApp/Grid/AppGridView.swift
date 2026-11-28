@@ -50,6 +50,7 @@ struct AppGridView: View {
             AppIconButton(
                 title: model.appsByID[id]?.displayName ?? id,
                 image: model.iconImages[id],
+                isPressed: model.pressedID == id,
                 iconSide: layout.iconSide,
                 labelWidth: max(layout.hitWidth - 12, layout.iconSide)
             ) {
@@ -71,7 +72,8 @@ struct AppGridView: View {
                 icons: (folder?.appIDs ?? []).filter { $0 != suppressedAppID }.prefix(9).map { model.iconImages[$0] },
                 iconSide: layout.iconSide,
                 labelWidth: max(layout.hitWidth - 12, layout.iconSide),
-                armed: armed
+                armed: armed,
+                isPressed: model.pressedID == id
             ) {
                 guard !blockLaunch else { return }
                 model.openFolder(id)
@@ -86,39 +88,40 @@ struct FolderTile: View {
     var iconSide: CGFloat
     var labelWidth: CGFloat
     var armed: Bool
+    var isPressed = false
     let action: () -> Void
     @Environment(\.ink) private var ink
 
     var body: some View {
-        Button(action: action) {
-            VStack(spacing: 3) {
-                folderIcon
-                    .frame(width: iconSide, height: iconSide)
-                Text(name)
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(ink.label.color)
-                    .multilineTextAlignment(.center)
-                    .lineLimit(2)
-                    .frame(width: labelWidth)
-                    .gridTextShadow(ink.labelShadow)
-            }
-            .padding(.horizontal, 6)
-            .padding(.vertical, 4)
+        VStack(spacing: 3) {
+            folderIcon
+                .frame(width: iconSide, height: iconSide)
+            Text(name)
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(ink.label.color)
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
+                .frame(width: labelWidth)
+                .gridTextShadow(ink.labelShadow)
         }
-        .buttonStyle(GridPlainButtonStyle())
+        .padding(.horizontal, 6)
+        .padding(.vertical, 4)
         .fixedSize()
         .help(name)
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel(name)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { self.action() }
     }
 
     private var folderIcon: some View {
         let mini = iconSide / 3.6
         return RoundedRectangle(cornerRadius: iconSide * 0.22, style: .continuous)
-            .fill(ink.folderFill(armed: armed).color)
-            .overlay {
-                RoundedRectangle(cornerRadius: iconSide * 0.22, style: .continuous)
-                    .strokeBorder(ink.folderStroke(armed: armed).color, lineWidth: armed ? 3 : 1)
-            }
+                .fill(ink.folderFill(armed: armed || isPressed).color)
+                .overlay {
+                    RoundedRectangle(cornerRadius: iconSide * 0.22, style: .continuous)
+                        .strokeBorder(ink.folderStroke(armed: armed || isPressed).color, lineWidth: (armed || isPressed) ? 3 : 1)
+                }
             .overlay {
                 LazyVGrid(columns: Array(repeating: SwiftUI.GridItem(.fixed(mini), spacing: 3), count: 3), spacing: 3) {
                     ForEach(0..<9, id: \.self) { index in
