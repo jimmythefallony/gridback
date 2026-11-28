@@ -403,8 +403,38 @@ final class GridBackModel: ObservableObject {
         currentPage = page
     }
 
+    private var escapeGate = DragEscapeGate()
+
+    func notePointerReleased() {
+        escapeGate.pointerReleased()
+    }
+
     func handleKeyDown(keyCode: UInt16, characters: String, modifiers: KeyModifiers) -> Bool {
         guard isOverlayVisible else { return false }
+        switch escapeGate.handle(
+            keyCode: keyCode,
+            modifiers: modifiers,
+            dragIsActive: heldDrag.isActive,
+            folderIsOpen: openFolderID != nil,
+            isSearching: isSearching,
+            pointerIsDown: NSEvent.pressedMouseButtons != 0
+        ) {
+        case .cancelDrag:
+            var drag = heldDrag
+            _ = drag.escape()
+            heldDrag = drag
+            return true
+        case .ignore:
+            return true
+        case .clearSearch:
+            return apply(.clearSearch)
+        case .closeFolder:
+            return apply(.closeFolder)
+        case .dismissGrid:
+            return apply(.dismiss)
+        case .pass:
+            break
+        }
         var drag = heldDrag
         let command = OverlayCommanding.command(
             keyCode: keyCode,
@@ -417,10 +447,7 @@ final class GridBackModel: ObservableObject {
         )
         heldDrag = drag
         switch command {
-        case .cancelDrag(let cancellation):
-            if cancellation.closeTransientFolder {
-                requestCloseFolder()
-            }
+        case .cancelDrag:
             return true
         case .key(let action):
             return apply(action)

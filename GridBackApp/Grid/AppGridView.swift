@@ -39,7 +39,6 @@ struct AppGridView: View {
             }
         }
         .frame(width: layout.pageWidth, height: layout.gridHeight)
-        .animation(.easeInOut(duration: GridReorderMotion.displacedDuration), value: items)
     }
 
     @ViewBuilder

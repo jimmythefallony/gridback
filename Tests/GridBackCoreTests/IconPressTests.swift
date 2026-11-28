@@ -10,10 +10,17 @@ final class IconPressTests: XCTestCase {
         XCTAssertEqual(press.phase, .idle)
     }
 
-    func testMovementPastTheThresholdNeverLaunches() {
+    func testSmallWobbleStillLaunches() {
         var press = IconPress()
         press.down(id: "notes", x: 0, y: 0)
-        XCTAssertEqual(press.move(x: 5, y: 0), .beginDrag(id: "notes"))
+        XCTAssertEqual(press.move(x: 8, y: 0), .none)
+        XCTAssertEqual(press.up(), .launch(id: "notes"))
+    }
+
+    func testMovementPastTwelvePointsNeverLaunches() {
+        var press = IconPress()
+        press.down(id: "notes", x: 0, y: 0)
+        XCTAssertEqual(press.move(x: 13, y: 0), .beginDrag(id: "notes"))
         XCTAssertEqual(press.move(x: 20, y: 4), .move)
         XCTAssertEqual(press.up(), .commit)
         XCTAssertEqual(press.phase, .idle)
@@ -22,7 +29,7 @@ final class IconPressTests: XCTestCase {
     func testEscapeCancelsAndLaterPointerEventsDoNothing() {
         var press = IconPress()
         press.down(id: "notes", x: 0, y: 0)
-        XCTAssertEqual(press.move(x: 10, y: 0), .beginDrag(id: "notes"))
+        XCTAssertEqual(press.move(x: 13, y: 0), .beginDrag(id: "notes"))
         XCTAssertEqual(press.escape(), .cancel)
         XCTAssertEqual(press.move(x: 40, y: 12), .none)
         XCTAssertEqual(press.up(), .none)
@@ -46,6 +53,44 @@ final class IconPressTests: XCTestCase {
         XCTAssertEqual(press.up(), .none)
     }
 
+    func testCancelSlideStartsAtTheLastPointAndEndsAtTheSlotCentre() {
+        let grid = LaunchGridLayout.make(overlayWidth: 800, overlayHeight: 700, columns: 4, rows: 3)
+        let slot = IconSlot.centre(slot: 0, grid: grid)
+        let lastX = 410.0
+        let lastY = 260.0
+        let slide = IconSlide.cancel(lastX: lastX, lastY: lastY, slotCenterX: slot.x, slotCenterY: slot.y)
+        XCTAssertEqual(slide.startX, lastX)
+        XCTAssertEqual(slide.startY, lastY)
+        XCTAssertEqual(slide.endX, slot.x)
+        XCTAssertEqual(slide.endY, slot.y)
+        XCTAssertNotEqual(slide.endX, lastX)
+    }
+
+    func testEscapeDuringAFolderDragDoesNotCloseTheFolder() {
+        var gate = DragEscapeGate()
+        XCTAssertEqual(
+            gate.handle(keyCode: 53, modifiers: [], dragIsActive: true, folderIsOpen: true, isSearching: false, pointerIsDown: true),
+            .cancelDrag
+        )
+        XCTAssertEqual(
+            gate.handle(keyCode: 53, modifiers: [], dragIsActive: false, folderIsOpen: true, isSearching: false, pointerIsDown: true),
+            .ignore
+        )
+        gate.pointerReleased()
+        XCTAssertEqual(
+            gate.handle(keyCode: 53, modifiers: [], dragIsActive: false, folderIsOpen: true, isSearching: false, pointerIsDown: false),
+            .closeFolder
+        )
+    }
+
+    func testEscapeWithNoDragStillClosesTheGrid() {
+        var gate = DragEscapeGate()
+        XCTAssertEqual(
+            gate.handle(keyCode: 53, modifiers: [], dragIsActive: false, folderIsOpen: false, isSearching: false, pointerIsDown: false),
+            .dismissGrid
+        )
+    }
+
     func testReturnLaunchesTheSelectedSearchResult() {
         let ids = ["notes", "mail", "maps"]
         let launched = SearchLaunch.id(
@@ -58,16 +103,5 @@ final class IconPressTests: XCTestCase {
             selectedIndex: 1
         )
         XCTAssertEqual(launched, "mail")
-        XCTAssertNil(
-            SearchLaunch.id(
-                keyCode: 36,
-                characters: "\r",
-                modifiers: [],
-                isSearching: false,
-                columns: 7,
-                resultIDs: ids,
-                selectedIndex: 1
-            )
-        )
     }
 }

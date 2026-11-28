@@ -20,7 +20,7 @@ public struct IconPress: Equatable, Sendable {
         case cancel
     }
 
-    public static let threshold: Double = 4
+    public static let threshold: Double = 12
 
     public private(set) var phase: Phase = .idle
 

@@ -123,3 +123,71 @@ public enum SearchLaunch {
         return resultIDs[selectedIndex]
     }
 }
+
+/// Where a cancelled drag draws from and to. The start is the last on-screen point, not zero.
+public struct IconSlide: Equatable, Sendable {
+    public var startX: Double
+    public var startY: Double
+    public var endX: Double
+    public var endY: Double
+
+    public static func cancel(lastX: Double, lastY: Double, slotCenterX: Double, slotCenterY: Double) -> IconSlide {
+        IconSlide(startX: lastX, startY: lastY, endX: slotCenterX, endY: slotCenterY)
+    }
+}
+
+/// Centre of a grid slot in the same coordinates `iconHit` uses for that page.
+public enum IconSlot {
+    public static func centre(slot: Int, grid: LaunchGridLayout) -> (x: Double, y: Double) {
+        let lift = (grid.labelHeight + grid.iconLabelGap) / 2
+        return (
+            grid.originX + grid.columnCenter(slot),
+            grid.originY + grid.rowCenter(slot) - lift
+        )
+    }
+}
+
+/// One Escape press either cancels a drag or closes the folder or grid, never both.
+public struct DragEscapeGate: Equatable, Sendable {
+    public var awaitingRelease = false
+
+    public init() {}
+
+    public mutating func pointerReleased() {
+        awaitingRelease = false
+    }
+
+    public mutating func handle(
+        keyCode: UInt16,
+        modifiers: KeyModifiers,
+        dragIsActive: Bool,
+        folderIsOpen: Bool,
+        isSearching: Bool,
+        pointerIsDown: Bool
+    ) -> DragEscapeOutcome {
+        let isEscape = keyCode == SearchKeyRouting.escapeKeyCode && !modifiers.isCommandChord
+        guard isEscape else {
+            awaitingRelease = false
+            return .pass
+        }
+        if dragIsActive {
+            awaitingRelease = pointerIsDown
+            return .cancelDrag
+        }
+        if awaitingRelease {
+            return .ignore
+        }
+        if isSearching { return .clearSearch }
+        if folderIsOpen { return .closeFolder }
+        return .dismissGrid
+    }
+}
+
+public enum DragEscapeOutcome: Equatable, Sendable {
+    case pass
+    case cancelDrag
+    case ignore
+    case clearSearch
+    case closeFolder
+    case dismissGrid
+}
