@@ -184,6 +184,20 @@ enum Issue4Log {
         return tokens.joined(separator: " ")
     }
 
+    static func fspikeDown(timestamp: TimeInterval) {
+        print("[#4] fspike down ts=\(Self.stamp(timestamp)) icon=yes")
+    }
+
+    static func fspikeDragged(timestamp: TimeInterval) {
+        let mode = RunLoop.current.currentMode?.rawValue ?? "nil"
+        print("[#4] fspike dragged ts=\(Self.stamp(timestamp)) mode=\(mode)")
+    }
+
+    static func fspikeUp(timestamp: TimeInterval, moved: Bool) {
+        let flag = moved ? "yes" : "no"
+        print("[#4] fspike up ts=\(Self.stamp(timestamp)) moved=\(flag)")
+    }
+
     static func spike(_ name: String, timestamp: TimeInterval, begin: Bool = false, end: Bool = false) {
         if begin { Self.spikeActive = true }
         if end { Self.spikeActive = false }

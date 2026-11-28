@@ -177,8 +177,8 @@ struct OverlayRootView: View {
             .modifier(SpikeOrFolderDrag(
                 folderOpen: model.openFolderID != nil,
                 gesture: reorderGesture(layout: chrome, overlaySize: overlay.size),
-                hitIcon: { event in
-                    self.spikeHitsIcon(event, layout: chrome)
+                hitIcon: { point in
+                    self.spikeHitsAppIcon(point, layout: chrome)
                 }
             ))
             .background {
@@ -666,11 +666,9 @@ struct OverlayRootView: View {
         )
     }
 
-    /// A closed-grid app icon. Folders stay on the gesture path.
-    private func spikeHitsIcon(_ event: NSEvent, layout: LaunchGridLayout) -> Bool {
+    /// A closed-grid app icon, in overlay coordinates. Folders stay on the gesture path.
+    private func spikeHitsAppIcon(_ point: CGPoint, layout: LaunchGridLayout) -> Bool {
         guard !self.model.isSearching else { return false }
-        let height = event.window?.contentView?.bounds.height ?? 0
-        let point = CGPoint(x: event.locationInWindow.x, y: height - event.locationInWindow.y)
         guard let id = self.iconID(at: point, layout: layout) else { return false }
         return self.model.layout.folder(id) == nil
     }
@@ -1472,19 +1470,22 @@ private struct FolderPanelFrameKey: PreferenceKey {
 private struct SpikeOrFolderDrag<G: Gesture>: ViewModifier {
     var folderOpen: Bool
     var gesture: G
-    var hitIcon: (NSEvent) -> Bool
+    var hitIcon: (CGPoint) -> Bool
 
     @ViewBuilder func body(content: Content) -> some View {
         if self.folderOpen {
             content.simultaneousGesture(self.gesture)
         } else {
-            content.background { SpikeCatcher(hitIcon: self.hitIcon) }
+            content.overlay {
+                SpikeCatcher(hitIcon: self.hitIcon)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
         }
     }
 }
 
 private struct SpikeCatcher: NSViewRepresentable {
-    var hitIcon: (NSEvent) -> Bool
+    var hitIcon: (CGPoint) -> Bool
     func makeNSView(context: Context) -> SpikeView {
         let view = SpikeView()
         view.hitIcon = self.hitIcon
@@ -1494,12 +1495,35 @@ private struct SpikeCatcher: NSViewRepresentable {
 }
 
 private final class SpikeView: NSView {
-    var hitIcon: ((NSEvent) -> Bool)?
+    var hitIcon: ((CGPoint) -> Bool)?
     private var monitor: Any?
     private var active = false
     private var loggedDrag = false
+    private var moved = false
+    private var lastDragLog: TimeInterval = 0
 
-    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+    /// Only an app icon. Empty space falls through to SwiftUI.
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        guard self.hitIcon?(self.overlayPoint(fromSuperview: point)) == true else { return nil }
+        return self
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        self.moved = false
+        self.lastDragLog = 0
+        Issue4Log.fspikeDown(timestamp: event.timestamp)
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        self.moved = true
+        guard event.timestamp - self.lastDragLog >= 0.25 else { return }
+        self.lastDragLog = event.timestamp
+        Issue4Log.fspikeDragged(timestamp: event.timestamp)
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        Issue4Log.fspikeUp(timestamp: event.timestamp, moved: self.moved)
+    }
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
@@ -1518,9 +1542,18 @@ private final class SpikeView: NSView {
         Issue4Log.endSpike = nil
     }
 
+    private func overlayPoint(fromSuperview point: NSPoint) -> CGPoint {
+        let local = self.convert(point, from: self.superview)
+        let inWindow = self.convert(local, to: nil)
+        let height = self.window?.contentView?.bounds.height ?? self.window?.frame.height ?? 0
+        return CGPoint(x: inWindow.x, y: height - inWindow.y)
+    }
+
     private func take(_ event: NSEvent) {
         guard event.window?.identifier?.rawValue == "GridBackOverlay" else { return }
-        if event.type == .leftMouseDown, self.hitIcon?(event) == true {
+        let height = event.window?.contentView?.bounds.height ?? 0
+        let point = CGPoint(x: event.locationInWindow.x, y: height - event.locationInWindow.y)
+        if event.type == .leftMouseDown, self.hitIcon?(point) == true {
             self.active = true
             self.loggedDrag = false
             Issue4Log.spike("mouseDown", timestamp: event.timestamp, begin: true)
