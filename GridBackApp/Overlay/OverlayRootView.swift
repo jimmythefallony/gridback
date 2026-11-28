@@ -45,6 +45,10 @@ struct OverlayRootView: View {
     @State private var appliedIconPhase: GridFade.Phase = .closed
     @State private var overlayDismissalPending = false
     @State private var iconMotion = 0
+    @State private var iconPress = IconPress()
+    @State private var dragHome = CGPoint.zero
+    @State private var slideToken = 0
+    @State private var dragReturn: DragReturn?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var iconDragActive: Bool {
@@ -132,17 +136,19 @@ struct OverlayRootView: View {
                         holdDismiss: holdDismiss,
                         passesDragThrough: !folderClickGate.outsideClickClosesFolder,
                         suppressLaunch: blockLaunch,
+                        returningHome: returningHome,
                         gridChromeVisible: $gridChromeVisible,
                         iconFrames: $folderIconFrames,
                         panelFrame: $folderPanel,
-                        hiddenID: model.heldDrag.heldAppID
+                        hiddenID: folderHeldID
                     )
                 }
 
                 if reorder != nil || folderDragID != nil || returningHome || absorbingIntoFolder {
                     draggedTile((reorder?.appID ?? folderDragID) ?? "", iconSide: chrome.iconSide)
+                        .id("held-icon")
                         .shadow(color: .black.opacity(0.35), radius: 12, y: 6)
-                        .scaleEffect(dropScale)
+                        .scaleEffect(dropScale, anchor: .center)
                         .opacity(dropOpacity)
                         .position(finger)
                         .allowsHitTesting(false)
@@ -174,7 +180,23 @@ struct OverlayRootView: View {
                 }
             }
             .coordinateSpace(name: "overlay")
-            .simultaneousGesture(reorderGesture(layout: chrome, overlaySize: overlay.size))
+            .overlay {
+                IconPressCatcher(
+                    hit: { point in
+                        self.pressHit(at: point, layout: chrome) != nil
+                    },
+                    onDown: { point in
+                        self.iconDown(point, layout: chrome)
+                    },
+                    onDrag: { point in
+                        self.iconDrag(point, layout: chrome)
+                    },
+                    onUp: {
+                        self.iconUp(layout: chrome, overlaySize: overlay.size)
+                    }
+                )
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
             .background {
                 ScrollCatcher(isEnabled: reorder == nil && !model.isSearching && model.openFolderID == nil) { event in
                     handleScroll(event, pageWidth: chrome.pageWidth, pageCount: model.layout.pages.count)
@@ -188,10 +210,7 @@ struct OverlayRootView: View {
                 model.setPointerDragActive(active)
             }
             .onChange(of: armClock.tick) { _, _ in
-                if model.heldDrag.suppressCommit {
-                    abandonDragVisuals()
-                    return
-                }
+                guard self.dragReturn?.floating != true, !self.model.heldDrag.suppressCommit else { return }
                 guard !absorbingIntoFolder else { return }
                 guard reorder != nil, insertingIntoFolder == nil, let dragLayout else { return }
                 updateReorder(at: finger, layout: dragLayout)
@@ -204,8 +223,8 @@ struct OverlayRootView: View {
                 self.followPage(newPage, pageWidth: chrome.pageWidth)
             }
             .onChange(of: model.heldDrag.suppressCommit) { _, suppressed in
-                if suppressed {
-                    abandonDragVisuals()
+                if suppressed, let layout = self.dragLayout {
+                    self.slideDragHome(layout: layout)
                 }
             }
             .onChange(of: model.isOverlayVisible) { _, visible in
@@ -263,10 +282,14 @@ struct OverlayRootView: View {
                     model: model,
                     layout: layout,
                     items: pages[index],
-                    hiddenID: reorder?.appID,
+                    hiddenID: gridHeldID,
                     hiddenFolderID: model.openFolderID,
                     armedID: highlightTarget,
                     blockLaunch: blockLaunch,
+                    neighborSlide: FolderNeighborSlide.forDrag(
+                        reduceMotion: reduceMotion,
+                        returningHome: dragReturn?.homeHidden == true && reorder != nil
+                    ),
                     displayFolders: (reorder?.preview ?? model.layout).folders,
                     suppressedAppID: model.heldDrag.heldAppID
                 )
@@ -277,102 +300,296 @@ struct OverlayRootView: View {
         .frame(width: layout.pageWidth, height: layout.gridHeight, alignment: .leading)
     }
 
-    private func reorderGesture(layout: LaunchGridLayout, overlaySize: CGSize) -> some Gesture {
-        DragGesture(minimumDistance: 12, coordinateSpace: .named("overlay"))
-            .onChanged { value in
-                if absorbingIntoFolder { return }
-                if insertingIntoFolder != nil {
-                    finger = value.location
-                    dragLayout = layout
-                    trackInsertion(at: value.location, layout: layout)
-                    return
-                }
-                if folderHandoff {
-                    finger = value.location
-                    dragLayout = layout
-                    updateReorder(at: value.location, layout: layout)
-                    return
-                }
-                if model.openFolderID != nil && !holdOpenSuspended {
-                    trackFolderDrag(value, layout: layout)
-                    return
-                }
-                guard !model.isSearching, !isSwiping else { return }
-                if reorder == nil {
-                    guard let id = iconID(at: value.startLocation, layout: layout) else { return }
-                    reorder = GridReorderSession(
-                        appID: id,
-                        layout: model.layout,
-                        page: model.currentPage
-                    )
-                    hoverTarget = nil
-                    hoverStarted = nil
-                    armedTarget = nil
-                    highlightTarget = nil
-                    blockLaunch = true
-                    armClock.start()
-                    dragSettled = false
-                    resetDropAppearance()
-                    model.beginHeldGridDrag(appID: id)
-                }
-                dragLayout = layout
-                finger = value.location
-                updateReorder(at: value.location, layout: layout)
+    private func pressHit(at point: CGPoint, layout: LaunchGridLayout) -> IconHit? {
+        let page = min(self.model.currentPage, max(self.model.layout.pages.count - 1, 0))
+        let shift = Double(page) * layout.pageWidth
+        return IconHitting.iconHit(
+            pointX: Double(point.x) + shift,
+            pointY: Double(point.y),
+            page: page,
+            layout: IconHitLayout(pages: self.model.layout.pages, grid: layout),
+            folder: self.folderCard(shift: shift, layout: layout)
+        )
+    }
+
+    private func folderCard(shift: Double, layout: LaunchGridLayout) -> FolderCardHit? {
+        guard self.folderPanel != .zero, let folder = self.model.layout.folder(self.model.openFolderID ?? "") else { return nil }
+        let metrics = Self.folderMetrics(layout: layout, appCount: folder.appIDs.count)
+        return FolderCardHit(
+            minX: Double(self.folderPanel.minX) + shift,
+            minY: Double(self.folderPanel.minY),
+            ids: folder.appIDs,
+            tileSide: layout.iconSide,
+            open: metrics
+        )
+    }
+
+    private func iconDown(_ point: CGPoint, layout: LaunchGridLayout) {
+        let hit = self.pressHit(at: point, layout: layout)
+        let id: String?
+        switch hit {
+        case .grid(let value), .folder(let value):
+            id = value
+        case nil:
+            id = nil
+        }
+        _ = self.iconPress.down(id: id, x: Double(point.x), y: Double(point.y))
+        self.dragHome = point
+        self.model.setPressedID(id)
+    }
+
+    private func iconDrag(_ point: CGPoint, layout: LaunchGridLayout) {
+        switch self.iconPress.move(x: Double(point.x), y: Double(point.y)) {
+        case .beginDrag:
+            DispatchQueue.main.async {
+                self.model.setPressedID(nil)
             }
-            .onEnded { _ in
-                if self.absorbingIntoFolder { return }
-                if self.model.heldDrag.suppressCommit {
-                    self.abandonDragVisuals()
-                    return
-                }
-                switch self.model.resolveHoverRelease(insideContent: self.pointerIsInsideFolderContent(self.finger)) {
-                case .none:
-                    self.abandonDragVisuals()
-                    return
-                case .insert(let appID, let folderID, let index):
-                    self.model.commitFolderInsert(appID: appID, folderID: folderID, index: index)
-                    self.abandonDragVisuals()
-                    return
-                case .moveInFolder(let appID, let folderID, let index):
-                    self.model.commitFolderReorder(appID: appID, folderID: folderID, index: index)
-                    self.abandonDragVisuals()
-                    return
-                case .reorder:
-                    break
-                }
-                if self.folderDragID != nil && !self.folderHandoff {
-                    self.clearFolderDrag()
-                    return
-                }
-                if self.folderHandoff {
-                    if self.pointerHandoff.isTracking { return }
-                    self.finishHandoff()
-                    return
-                }
-                self.armClock.stop()
-                if let reorder = self.reorder {
-                    if let armedTarget = self.armedTarget,
-                       self.model.layout.folder(armedTarget) != nil,
-                       self.model.openFolderID != armedTarget {
-                        self.absorbIntoClosedFolder(
-                            appID: reorder.appID,
-                            folderID: armedTarget,
-                            layout: layout,
-                            overlaySize: overlaySize
-                        )
-                        return
-                    }
-                    if let armedTarget = self.armedTarget {
-                        self.model.group(draggedAppID: reorder.appID, targetID: armedTarget)
-                    } else {
-                        self.model.commitReorder(reorder.preview, page: reorder.page)
-                    }
-                }
-                let session = self.reorder
-                self.releaseDragChrome()
-                self.settleReleasedIcon(session, layout: layout)
-                self.clearArmedDrag()
+            self.trackDragChanged(at: point, start: self.dragHome, layout: layout)
+        case .move:
+            self.trackDragChanged(at: point, start: self.dragHome, layout: layout)
+        default:
+            break
+        }
+    }
+
+    private func iconUp(layout: LaunchGridLayout, overlaySize: CGSize) {
+        self.model.notePointerReleased()
+        self.model.setPressedID(nil)
+        let outcome = self.iconPress.up()
+        if self.dragReturn?.floating == true {
+            return
+        }
+        switch outcome {
+        case .launch(let id):
+            if self.model.layout.folder(id) != nil {
+                self.model.openFolder(id)
+            } else {
+                self.model.launch(id: id)
             }
+        case .commit:
+            guard !self.pointerHandoff.isTracking else { return }
+            self.finishDrag(layout: layout, overlaySize: overlaySize)
+        default:
+            break
+        }
+    }
+
+    private var gridHeldID: String? {
+        if let dragReturn, dragReturn.homeHidden {
+            return dragReturn.heldID
+        }
+        return reorder?.appID
+    }
+
+    private var folderHeldID: String? {
+        if let dragReturn, dragReturn.homeHidden {
+            return dragReturn.heldID
+        }
+        return folderDragID
+    }
+
+    private func slideDragHome(layout: LaunchGridLayout) {
+        let heldID = self.reorder?.appID ?? self.folderDragID
+        guard let heldID else { return }
+        let start = self.finger
+        let home = self.slotCentre(layout: layout) ?? start
+        let slide = IconSlide.cancel(
+            lastX: Double(start.x),
+            lastY: Double(start.y),
+            slotCenterX: Double(home.x),
+            slotCenterY: Double(home.y)
+        )
+        _ = self.iconPress.escape()
+        self.model.setPressedID(nil)
+        self.armClock.stop()
+        self.pointerHandoff.stop()
+        let restored = self.reorder.map { session -> GridReorderSession in
+            var session = session
+            session.restoreOriginal()
+            return session
+        }
+        let homeIndex = self.folderDragID == nil
+            ? nil
+            : self.model.layout.folder(self.model.openFolderID ?? "")?.appIDs.firstIndex(of: heldID)
+        self.slideToken += 1
+        let token = self.slideToken
+        let motion = FolderNeighborSlide.forDrag(reduceMotion: self.reduceMotion, returningHome: true)
+        switch motion {
+        case .still:
+            self.commitCancelReturn(heldID: heldID, restored: restored, homeIndex: homeIndex, end: slide.endX, endY: slide.endY)
+            self.finishCancelReturn()
+        case .easeOut(let seconds):
+            withAnimation(.easeOut(duration: seconds), completionCriteria: .logicallyComplete) {
+                self.commitCancelReturn(heldID: heldID, restored: restored, homeIndex: homeIndex, end: slide.endX, endY: slide.endY)
+            } completion: {
+                guard self.slideToken == token else { return }
+                self.finishCancelReturn()
+            }
+        case .easeInOut(let seconds):
+            withAnimation(.easeInOut(duration: seconds), completionCriteria: .logicallyComplete) {
+                self.commitCancelReturn(heldID: heldID, restored: restored, homeIndex: homeIndex, end: slide.endX, endY: slide.endY)
+            } completion: {
+                guard self.slideToken == token else { return }
+                self.finishCancelReturn()
+            }
+        }
+    }
+
+    private func commitCancelReturn(heldID: String, restored: GridReorderSession?, homeIndex: Int?, end: Double, endY: Double) {
+        self.dragReturn = DragReturn.start(heldID: heldID)
+        self.returningHome = true
+        if let restored {
+            self.reorder = restored
+        }
+        if let homeIndex {
+            self.insertIndex = homeIndex
+        }
+        self.finger = CGPoint(x: end, y: endY)
+        self.dropScale = 1
+    }
+
+    /// The floating tile has reached its slot. Reveal the real icon in that same update.
+    private func finishCancelReturn() {
+        var snap = Transaction()
+        snap.disablesAnimations = true
+        withTransaction(snap) {
+            let done = self.dragReturn?.finished()
+            self.dragReturn = done?.homeHidden == true ? done : nil
+            self.returningHome = false
+            self.reorder = nil
+            self.folderDragID = nil
+            self.dropScale = 1
+            self.dropOpacity = 1
+        }
+        self.pointerHandoff.stop()
+        self.armClock.stop()
+        self.dragSettled = true
+        self.releaseDragChrome()
+        self.clearArmedDrag()
+    }
+
+    private func slotCentre(layout: LaunchGridLayout) -> CGPoint? {
+        let id = self.reorder?.appID ?? self.folderDragID
+        guard let id else { return nil }
+        if let folder = self.model.layout.folder(self.model.openFolderID ?? ""),
+           folder.appIDs.contains(id), self.folderPanel != .zero {
+            let metrics = Self.folderMetrics(layout: layout, appCount: folder.appIDs.count)
+            let index = folder.appIDs.firstIndex(of: id) ?? 0
+            let box = FolderPanelMetrics.iconBox(
+                index: index,
+                appCount: folder.appIDs.count,
+                progress: 1,
+                tileSide: layout.iconSide,
+                open: metrics
+            )
+            return CGPoint(x: self.folderPanel.minX + box.centerX, y: self.folderPanel.minY + box.centerY)
+        }
+        guard let path = self.model.layout.indexPath(of: id) else { return nil }
+        let centre = IconSlot.centre(slot: path.slot, grid: layout)
+        return CGPoint(x: centre.x, y: centre.y)
+    }
+
+    private func trackDragChanged(at point: CGPoint, start: CGPoint, layout: LaunchGridLayout) {
+        if dragReturn?.floating == true || absorbingIntoFolder { return }
+        if insertingIntoFolder != nil {
+            finger = point
+            dragLayout = layout
+            trackInsertion(at: point, layout: layout)
+            return
+        }
+        if folderHandoff {
+            finger = point
+            dragLayout = layout
+            updateReorder(at: point, layout: layout)
+            return
+        }
+        if model.openFolderID != nil && !holdOpenSuspended {
+            trackFolderDrag(at: point, start: start, layout: layout)
+            return
+        }
+        guard !model.isSearching, !isSwiping else { return }
+        if reorder == nil {
+            guard let id = iconID(at: start, layout: layout) else { return }
+            slideToken += 1
+            reorder = GridReorderSession(
+                appID: id,
+                layout: model.layout,
+                page: model.currentPage
+            )
+            hoverTarget = nil
+            hoverStarted = nil
+            armedTarget = nil
+            highlightTarget = nil
+            blockLaunch = true
+            armClock.start()
+            dragSettled = false
+            resetDropAppearance()
+            var transaction = Transaction()
+            transaction.disablesAnimations = true
+            withTransaction(transaction) {
+                dropScale = 1.12
+            }
+            model.beginHeldGridDrag(appID: id)
+        }
+        dragLayout = layout
+        finger = point
+        updateReorder(at: point, layout: layout)
+    }
+
+    private func finishDrag(layout: LaunchGridLayout, overlaySize: CGSize) {
+        if self.absorbingIntoFolder { return }
+        if self.dragReturn?.floating == true { return }
+        if self.model.heldDrag.suppressCommit {
+            self.abandonDragVisuals()
+            return
+        }
+        switch self.model.resolveHoverRelease(insideContent: self.pointerIsInsideFolderContent(self.finger)) {
+        case .none:
+            self.abandonDragVisuals()
+            return
+        case .insert(let appID, let folderID, let index):
+            self.model.commitFolderInsert(appID: appID, folderID: folderID, index: index)
+            self.abandonDragVisuals()
+            return
+        case .moveInFolder(let appID, let folderID, let index):
+            self.model.commitFolderReorder(appID: appID, folderID: folderID, index: index)
+            self.abandonDragVisuals()
+            return
+        case .reorder:
+            break
+        }
+        if self.folderDragID != nil && !self.folderHandoff {
+            self.clearFolderDrag()
+            return
+        }
+        if self.folderHandoff {
+            if self.pointerHandoff.isTracking { return }
+            self.finishHandoff()
+            return
+        }
+        self.armClock.stop()
+        if let reorder = self.reorder {
+            if let armedTarget = self.armedTarget,
+               self.model.layout.folder(armedTarget) != nil,
+               self.model.openFolderID != armedTarget {
+                self.absorbIntoClosedFolder(
+                    appID: reorder.appID,
+                    folderID: armedTarget,
+                    layout: layout,
+                    overlaySize: overlaySize
+                )
+                return
+            }
+            if let armedTarget = self.armedTarget {
+                self.model.group(draggedAppID: reorder.appID, targetID: armedTarget)
+            } else {
+                self.model.commitReorder(reorder.preview, page: reorder.page)
+            }
+        }
+        let session = self.reorder
+        self.releaseDragChrome()
+        self.settleReleasedIcon(session, layout: layout)
+        self.clearArmedDrag()
     }
 
     /// Search and an open folder stay until the fade-out ends, so this waits with them.
@@ -475,6 +692,7 @@ struct OverlayRootView: View {
     }
 
     private func updateReorder(at point: CGPoint, layout: LaunchGridLayout) {
+        guard dragReturn?.floating != true else { return }
         guard var session = reorder else { return }
         let edge = GridDragResolver.pageEdge(
             x: Double(point.x),
@@ -548,7 +766,9 @@ struct OverlayRootView: View {
                 model.openFolder(folderID)
             }
         }
-        reorder = session
+        withAnimation(.easeInOut(duration: GridReorderMotion.displacedDuration)) {
+            reorder = session
+        }
     }
 
     private func trackInsertion(at point: CGPoint, layout: LaunchGridLayout) {
@@ -748,17 +968,25 @@ struct OverlayRootView: View {
         return false
     }
 
-    private func trackFolderDrag(_ value: DragGesture.Value, layout: LaunchGridLayout) {
+    private func trackFolderDrag(at point: CGPoint, start: CGPoint, layout: LaunchGridLayout) {
+        guard dragReturn?.floating != true else { return }
         if folderDragID == nil {
             guard let folder = model.layout.folder(model.openFolderID ?? ""),
-                  let id = folderAppID(at: value.startLocation, folder: folder, layout: layout) else { return }
+                  let id = folderAppID(at: start, folder: folder, layout: layout) else { return }
+            slideToken += 1
             folderDragID = id
-            let start = folder.appIDs.firstIndex(of: id) ?? 0
-            insertIndex = start
-            model.beginHeldFolderDrag(appID: id, folderID: folder.id, index: start)
+            let startIndex = folder.appIDs.firstIndex(of: id) ?? 0
+            insertIndex = startIndex
+            model.beginHeldFolderDrag(appID: id, folderID: folder.id, index: startIndex)
             dragSettled = false
             blockLaunch = true
+            var transaction = Transaction()
+            transaction.disablesAnimations = true
+            withTransaction(transaction) {
+                dropScale = 1.12
+            }
             pointerHandoff.onMove = { [self] point in
+                guard self.dragReturn?.floating != true else { return }
                 self.finger = point
                 self.dragLayout = layout
                 if self.folderHandoff {
@@ -769,6 +997,7 @@ struct OverlayRootView: View {
                 }
             }
             pointerHandoff.onUp = { [self] _ in
+                guard self.dragReturn?.floating != true else { return }
                 if self.folderHandoff {
                     self.finishHandoff()
                 } else {
@@ -778,14 +1007,15 @@ struct OverlayRootView: View {
             }
             pointerHandoff.start()
         }
-        finger = value.location
+        finger = point
         dragLayout = layout
-        trackInsideFolderReorder(at: value.location, layout: layout)
-        beginFolderHandoffIfNeeded(at: value.location, layout: layout)
+        trackInsideFolderReorder(at: point, layout: layout)
+        beginFolderHandoffIfNeeded(at: point, layout: layout)
     }
 
     /// The held app stays in the folder count, so a one-row panel and a taller one share this gap.
     private func trackInsideFolderReorder(at point: CGPoint, layout: LaunchGridLayout) {
+        guard dragReturn?.floating != true else { return }
         guard folderDragID != nil, !folderHandoff, folderPanel != .zero,
               let folder = model.layout.folder(model.openFolderID ?? "") else { return }
         let metrics = Self.folderMetrics(layout: layout, appCount: folder.appIDs.count)
@@ -831,6 +1061,7 @@ struct OverlayRootView: View {
 
     private func abandonDragVisuals() {
         pointerHandoff.stop()
+        dragReturn = nil
         returningHome = false
         closedDropToken += 1
         pendingClosedDrop = nil
@@ -966,6 +1197,7 @@ struct OverlayRootView: View {
 
     private func finishHandoff() {
         guard folderHandoff, !dragSettled else { return }
+        if dragReturn?.floating == true { return }
         if model.heldDrag.suppressCommit {
             abandonDragVisuals()
             return
@@ -1219,6 +1451,7 @@ private struct FolderCover: View {
     var holdDismiss: Bool
     var passesDragThrough: Bool
     var suppressLaunch: Bool
+    var returningHome: Bool
     @Binding var gridChromeVisible: Bool
     @Binding var iconFrames: [String: CGRect]
     @Binding var panelFrame: CGRect
@@ -1304,6 +1537,17 @@ private struct FolderCover: View {
             .onDisappear { commitName() }
     }
 
+    private var neighborAnimation: Animation? {
+        switch FolderNeighborSlide.forDrag(reduceMotion: reduceMotion, returningHome: returningHome) {
+        case .still:
+            return nil
+        case .easeInOut(let seconds):
+            return .easeInOut(duration: seconds)
+        case .easeOut(let seconds):
+            return .easeOut(duration: seconds)
+        }
+    }
+
     private func card(metrics: FolderOpenMetrics, shape: FolderContainerShape, progress: Double) -> some View {
         let radius = shape.cornerRadius
         return ZStack(alignment: .topLeading) {
@@ -1316,13 +1560,15 @@ private struct FolderCover: View {
                     open: metrics
                 )
                 let shown = id != hiddenID && (index < 9 || progress > 0.01)
-                Button {
-                    guard hiddenID == nil, !suppressLaunch else { return }
-                    model.launch(id: id)
-                } label: {
-                    iconImage(model.iconImages[id], side: icon.side)
-                }
-                .buttonStyle(GridPlainButtonStyle())
+                iconImage(model.iconImages[id], side: icon.side)
+                    .scaleEffect(model.pressedID == id ? 1.06 : 1)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(model.appsByID[id]?.displayName ?? id)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityAction {
+                        guard self.hiddenID == nil, !self.suppressLaunch else { return }
+                        self.model.launch(id: id)
+                    }
                 .position(x: icon.centerX, y: icon.centerY)
                 .opacity(shown ? 1 : 0)
                 .background {
@@ -1344,10 +1590,7 @@ private struct FolderCover: View {
                     .opacity(id == hiddenID ? 0 : progress)
             }
         }
-        .animation(
-            reduceMotion ? nil : .easeInOut(duration: GridReorderMotion.displacedDuration),
-            value: arrangedIDs
-        )
+        .animation(neighborAnimation, value: arrangedIDs)
         .frame(width: shape.width, height: shape.height)
         .background {
             RoundedRectangle(cornerRadius: radius, style: .continuous)
@@ -1423,6 +1666,73 @@ private struct FolderPanelFrameKey: PreferenceKey {
     static func reduce(value: inout CGRect, nextValue: () -> CGRect) {
         let next = nextValue()
         if next != .zero { value = next }
+    }
+}
+
+private struct IconPressCatcher: NSViewRepresentable {
+    var hit: (CGPoint) -> Bool
+    var onDown: (CGPoint) -> Void
+    var onDrag: (CGPoint) -> Void
+    var onUp: () -> Void
+
+    func makeNSView(context: Context) -> IconPressView {
+        let view = IconPressView()
+        view.hit = hit
+        view.onDown = onDown
+        view.onDrag = onDrag
+        view.onUp = onUp
+        view.setAccessibilityElement(false)
+        return view
+    }
+
+    func updateNSView(_ view: IconPressView, context: Context) {
+        view.hit = self.hit
+        view.onDown = self.onDown
+        view.onDrag = self.onDrag
+        view.onUp = self.onUp
+    }
+}
+
+private final class IconPressView: NSView {
+    var hit: ((CGPoint) -> Bool)?
+    var onDown: ((CGPoint) -> Void)?
+    var onDrag: ((CGPoint) -> Void)?
+    var onUp: (() -> Void)?
+
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        guard self.hit?(self.overlayPoint(fromSuperview: point)) == true else { return nil }
+        return self
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        self.onDown?(self.overlayPoint(inWindow: event.locationInWindow))
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        self.onDrag?(self.overlayPoint(inWindow: event.locationInWindow))
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        self.onUp?()
+    }
+
+    private func overlayPoint(fromSuperview point: NSPoint) -> CGPoint {
+        let local = self.convert(point, from: self.superview)
+        return self.overlayPoint(inView: local)
+    }
+
+    private func overlayPoint(inWindow point: NSPoint) -> CGPoint {
+        let local = self.convert(point, from: nil)
+        return self.overlayPoint(inView: local)
+    }
+
+    private func overlayPoint(inView local: NSPoint) -> CGPoint {
+        if self.isFlipped {
+            return CGPoint(x: local.x, y: local.y)
+        }
+        return CGPoint(x: local.x, y: self.bounds.height - local.y)
     }
 }
 

@@ -145,4 +145,43 @@ public struct LaunchGridLayout: Equatable, Sendable {
 /// How neighboring icons slide when a drag changes their slots.
 public enum GridReorderMotion {
     public static let displacedDuration: Double = 0.16
+    /// The cancelled icon and the icons it displaced share this ease-out.
+    public static let cancelDuration: Double = 0.22
+}
+
+/// How icons already in an open folder move when their order changes.
+public enum FolderNeighborSlide: Equatable, Sendable {
+    case still
+    case easeInOut(Double)
+    case easeOut(Double)
+
+    /// A drag uses the grid's slide. Cancelling uses the same ease-out as the icon going home.
+    public static func forDrag(reduceMotion: Bool, returningHome: Bool) -> FolderNeighborSlide {
+        if reduceMotion {
+            return .still
+        }
+        if returningHome {
+            return .easeOut(GridReorderMotion.cancelDuration)
+        }
+        return .easeInOut(GridReorderMotion.displacedDuration)
+    }
+}
+
+/// The Escape slide. The home icon stays hidden while the preview returns with the floating tile.
+public struct DragReturn: Equatable, Sendable {
+    public var heldID: String
+    /// The original order is part of this step, so it can move with the floating tile.
+    public var previewRestored: Bool
+    public var floating: Bool
+
+    public var homeHidden: Bool { floating }
+
+    public static func start(heldID: String) -> DragReturn {
+        DragReturn(heldID: heldID, previewRestored: true, floating: true)
+    }
+
+    /// The slide has finished. Show the real icon and remove the floating tile together.
+    public func finished() -> DragReturn {
+        DragReturn(heldID: heldID, previewRestored: previewRestored, floating: false)
+    }
 }

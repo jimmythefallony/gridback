@@ -27,6 +27,7 @@ struct SearchResultsView: View {
                                 title: record.displayName,
                                 image: model.iconImages[record.id],
                                 isSelected: index == model.selectedResultIndex,
+                                acceptsPointerClick: true,
                                 iconSide: layout.iconSide,
                                 labelWidth: layout.hitWidth - 12
                             ) {

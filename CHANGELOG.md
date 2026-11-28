@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Pressing Escape while dragging an icon now slides it back to where it was.
+- Icons no longer highlight when the pointer rests on them, matching Launchpad. A press still highlights until you let go or start a drag.
 - Keep the GitHub check tools up to date automatically.
 - Folder-access tests now run in Xcode too.
 - Automatic build and test checks now run on every pull request.

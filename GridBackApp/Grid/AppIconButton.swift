@@ -6,42 +6,47 @@ struct AppIconButton: View {
     let title: String
     let image: NSImage?
     var isSelected = false
+    var isPressed = false
+    var acceptsPointerClick = false
     var iconSide: CGFloat = 96
     var labelWidth: CGFloat = 128
     let action: () -> Void
 
-    @State private var isHovering = false
     @Environment(\.ink) private var ink
 
     var body: some View {
-        Button(action: action) {
-            VStack(spacing: 3) {
-                icon
-                    .frame(width: iconSide, height: iconSide)
-                    .scaleEffect(isHovering ? 1.06 : 1)
-                Text(title)
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(ink.label.color)
-                    .multilineTextAlignment(.center)
-                    .lineLimit(2)
-                    .frame(width: labelWidth)
-                    .gridTextShadow(ink.labelShadow)
-            }
-            .padding(.horizontal, 6)
-            .padding(.vertical, 4)
-            .background {
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .fill(ink.iconHighlight(selected: isSelected, hovering: isHovering).color)
-            }
-            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        VStack(spacing: 3) {
+            icon
+                .frame(width: iconSide, height: iconSide)
+                .scaleEffect(isPressed ? 1.06 : 1)
+            Text(title)
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(ink.label.color)
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
+                .frame(width: labelWidth)
+                .gridTextShadow(ink.labelShadow)
         }
-        .buttonStyle(GridPlainButtonStyle())
+        .padding(.horizontal, 6)
+        .padding(.vertical, 4)
+        .background {
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(ink.iconHighlight(selected: isSelected, hovering: isPressed).color)
+        }
+        .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         .fixedSize()
         .help(title)
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel(title)
-        .onHover { isHovering = $0 }
-        .animation(.easeOut(duration: 0.12), value: isHovering)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { self.action() }
+        .onTapGesture {
+            if self.acceptsPointerClick {
+                self.action()
+            }
+        }
         .animation(.easeOut(duration: 0.12), value: isSelected)
+        .animation(.easeOut(duration: 0.12), value: isPressed)
     }
 
     @ViewBuilder

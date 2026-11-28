@@ -29,6 +29,7 @@ final class GridBackModel: ObservableObject {
     @Published private(set) var fadePhase: GridFade.Phase = .closed
     @Published private(set) var launchError: String?
     @Published private(set) var shortcut: ShortcutChord
+    @Published private(set) var pressedID: String?
     @Published var heldDrag = HeldDrag() {
         didSet {
             if oldValue.isActive, !heldDrag.isActive, !pointerDragActive {
@@ -393,13 +394,47 @@ final class GridBackModel: ObservableObject {
         }
     }
 
+    func setPressedID(_ id: String?) {
+        pressedID = id
+    }
+
     func selectPage(_ page: Int) {
         guard layout.pages.indices.contains(page) else { return }
         currentPage = page
     }
 
+    private var escapeGate = DragEscapeGate()
+
+    func notePointerReleased() {
+        escapeGate.pointerReleased()
+    }
+
     func handleKeyDown(keyCode: UInt16, characters: String, modifiers: KeyModifiers) -> Bool {
         guard isOverlayVisible else { return false }
+        switch escapeGate.handle(
+            keyCode: keyCode,
+            modifiers: modifiers,
+            dragIsActive: heldDrag.isActive,
+            folderIsOpen: openFolderID != nil,
+            isSearching: isSearching,
+            pointerIsDown: NSEvent.pressedMouseButtons != 0
+        ) {
+        case .cancelDrag:
+            var drag = heldDrag
+            _ = drag.escape()
+            heldDrag = drag
+            return true
+        case .ignore:
+            return true
+        case .clearSearch:
+            return apply(.clearSearch)
+        case .closeFolder:
+            return apply(.closeFolder)
+        case .dismissGrid:
+            return apply(.dismiss)
+        case .pass:
+            break
+        }
         var drag = heldDrag
         let command = OverlayCommanding.command(
             keyCode: keyCode,
@@ -412,10 +447,7 @@ final class GridBackModel: ObservableObject {
         )
         heldDrag = drag
         switch command {
-        case .cancelDrag(let cancellation):
-            if cancellation.closeTransientFolder {
-                requestCloseFolder()
-            }
+        case .cancelDrag:
             return true
         case .key(let action):
             return apply(action)
@@ -505,8 +537,16 @@ final class GridBackModel: ObservableObject {
                 requestCloseFolder()
             }
         case .launchSelected:
-            guard searchResults.indices.contains(selectedResultIndex) else { return true }
-            launch(id: searchResults[selectedResultIndex].id)
+            guard let id = SearchLaunch.id(
+                keyCode: SearchKeyRouting.returnKeyCode,
+                characters: "\r",
+                modifiers: [],
+                isSearching: true,
+                columns: layout.metrics.columns,
+                resultIDs: searchResults.map(\.id),
+                selectedIndex: selectedResultIndex
+            ) else { return true }
+            launch(id: id)
         case .moveSelection(let delta):
             let count = searchResults.count
             guard count > 0 else { return true }
