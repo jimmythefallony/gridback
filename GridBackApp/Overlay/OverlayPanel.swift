@@ -119,11 +119,69 @@ enum Issue4Log {
         print("[#4] overlay hidden reason=\(reason) ts=\(Self.now())")
     }
 
-    static func mouse(down: Bool, window: NSWindow?, timestamp: TimeInterval) {
-        let which = down ? "down" : "up"
+    static func mouse(down: Bool, window: NSWindow?, timestamp: TimeInterval, event: NSEvent? = nil) {
         let win = Self.windowClass(window)
         let ts = Self.stamp(timestamp)
-        print("[#4] mouse \(which) win=\(win) ts=\(ts) front=\(Self.frontBundle())")
+        let front = Self.frontBundle()
+        if down {
+            let target = Self.hitClass(event)
+            print("[#4] mouse down win=\(win) ts=\(ts) front=\(front) target=\(target)")
+            Self.startSampler()
+        } else {
+            print("[#4] mouse up win=\(win) ts=\(ts) front=\(front)")
+            Self.stopSampler()
+        }
+    }
+
+    static func stopSampler() {
+        Self.sampleTimer?.invalidate()
+        Self.sampleTimer = nil
+    }
+
+    private static var sampleTimer: Timer?
+
+    private static func startSampler() {
+        Self.stopSampler()
+        let timer = Timer(timeInterval: 0.5, repeats: true) { _ in
+            Self.sampleIfHeld()
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        Self.sampleTimer = timer
+    }
+
+    private static func sampleIfHeld() {
+        guard NSEvent.pressedMouseButtons != 0 else {
+            Self.stopSampler()
+            return
+        }
+        let mode = RunLoop.current.currentMode?.rawValue ?? "nil"
+        let ts = Self.stamp(ProcessInfo.processInfo.systemUptime)
+        print("[#4] sample ts=\(ts) mode=\(mode) held=yes")
+        for raw in Thread.callStackSymbols.prefix(12) {
+            let name = Self.symbolName(raw)
+            guard !name.isEmpty else { continue }
+            print("[#4]   frame: \(name)")
+        }
+    }
+
+    private static func hitClass(_ event: NSEvent?) -> String {
+        guard let event, let content = event.window?.contentView else { return "nil" }
+        let point = content.convert(event.locationInWindow, from: nil)
+        guard let hit = content.hitTest(point) else { return "nil" }
+        let name = String(describing: type(of: hit))
+        return name.split(separator: ".").last.map(String.init) ?? "nil"
+    }
+
+    /// Image name, address, offset, and any path are dropped.
+    private static func symbolName(_ frame: String) -> String {
+        var tokens = frame.split(whereSeparator: \.isWhitespace).map(String.init)
+        tokens.removeAll { token in
+            token.hasPrefix("0x") || token.contains("/") || token.contains("\\") || token.contains("~")
+        }
+        if tokens.first?.allSatisfy(\.isNumber) == true { tokens.removeFirst() }
+        if !tokens.isEmpty { tokens.removeFirst() }
+        if let plus = tokens.lastIndex(of: "+") { tokens.removeSubrange(plus...) }
+        return tokens.joined(separator: " ")
     }
 
     static func spike(_ name: String, timestamp: TimeInterval, begin: Bool = false, end: Bool = false) {

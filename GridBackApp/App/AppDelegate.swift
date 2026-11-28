@@ -53,6 +53,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, GridBackUIDelegate {
         if let keyMonitor {
             NSEvent.removeMonitor(keyMonitor)
         }
+        Issue4Log.stopSampler()
     }
 
     func gridBackShowOverlay() {
@@ -100,7 +101,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, GridBackUIDelegate {
                 Issue4Log.mouse(
                     down: event.type == .leftMouseDown,
                     window: event.window,
-                    timestamp: event.timestamp
+                    timestamp: event.timestamp,
+                    event: event
                 )
                 return event
             }
