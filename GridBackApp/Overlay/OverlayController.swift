@@ -242,12 +242,13 @@ final class OverlayController: NSObject {
         }
         let bundle = app.bundleIdentifier ?? "unknown"
         log.info("Hiding grid because \(bundle, privacy: .public) became active")
-        model.hideOverlay()
+        model.hideOverlay(reason: "other-app")
     }
 
     private func installEscapeMonitor() {
         guard escapeMonitor == nil else { return }
         escapeMonitor = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            Issue4Log.globalKey(code: event.keyCode, timestamp: event.timestamp)
             guard event.keyCode == 53 else { return }
             let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
             if flags.contains(.command) || flags.contains(.control) || flags.contains(.option) {
@@ -260,7 +261,7 @@ final class OverlayController: NSObject {
                     _ = self.model?.handleKeyDown(keyCode: 53, characters: "", modifiers: [])
                     return
                 }
-                self.model?.hideOverlay()
+                self.model?.hideOverlay(reason: "global-escape")
             }
         }
     }

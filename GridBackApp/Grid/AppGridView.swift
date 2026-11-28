@@ -24,7 +24,7 @@ struct AppGridView: View {
                         if model.openFolderID != nil {
                             model.requestCloseFolder()
                         } else {
-                            model.hideOverlay()
+                            self.model.hideOverlay(reason: "tap")
                         }
                     }
                 }

@@ -96,21 +96,34 @@ enum Issue4Log {
         let active = Self.yes(NSApp.isActive)
         let key = Self.windowClass(NSApp.keyWindow)
         let held = Self.yes(NSEvent.pressedMouseButtons != 0)
-        print("[#4] keyDown where=\(place) code=\(code) ts=\(ts) dragActive=\(drag) active=\(active) key=\(key) held=\(held)")
+        print("[#4] keyDown where=\(place) code=\(code) ts=\(ts) dragActive=\(drag) active=\(active) key=\(key) held=\(held) front=\(Self.frontBundle())")
     }
 
     static func flagsChanged(code: UInt16, timestamp: TimeInterval) {
         let ts = Self.stamp(timestamp)
         let active = Self.yes(NSApp.isActive)
         let key = Self.windowClass(NSApp.keyWindow)
-        print("[#4] flags code=\(code) ts=\(ts) active=\(active) key=\(key)")
+        print("[#4] flags code=\(code) ts=\(ts) active=\(active) key=\(key) front=\(Self.frontBundle())")
+    }
+
+    static func globalKey(code: UInt16, timestamp: TimeInterval) {
+        let ts = Self.stamp(timestamp)
+        print("[#4] global code=\(code) ts=\(ts) front=\(Self.frontBundle())")
+    }
+
+    static func overlayShown() {
+        print("[#4] overlay shown ts=\(Self.now())")
+    }
+
+    static func overlayHidden(reason: String) {
+        print("[#4] overlay hidden reason=\(reason) ts=\(Self.now())")
     }
 
     static func mouse(down: Bool, window: NSWindow?, timestamp: TimeInterval) {
         let which = down ? "down" : "up"
         let win = Self.windowClass(window)
         let ts = Self.stamp(timestamp)
-        print("[#4] mouse \(which) win=\(win) ts=\(ts)")
+        print("[#4] mouse \(which) win=\(win) ts=\(ts) front=\(Self.frontBundle())")
     }
 
     static func spike(_ name: String, timestamp: TimeInterval, begin: Bool = false, end: Bool = false) {
@@ -243,6 +256,15 @@ enum Issue4Log {
     }
 
     private static func yes(_ value: Bool) -> String { value ? "yes" : "no" }
+
+    private static func frontBundle() -> String {
+        NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? "nil"
+    }
+
+    private static func now() -> String {
+        let time = NSApp.currentEvent?.timestamp ?? ProcessInfo.processInfo.systemUptime
+        return Self.stamp(time)
+    }
 
     /// Class name only. Nil when no window is key, or the event has no window.
     private static func windowClass(_ window: NSWindow?) -> String {

@@ -66,8 +66,8 @@ struct OverlayRootView: View {
                 Color.clear
                     .contentShape(Rectangle())
                     .onTapGesture {
-                        if model.openFolderID == nil && reorder == nil && folderDragID == nil {
-                            model.hideOverlay()
+                        if self.model.openFolderID == nil && self.reorder == nil && self.folderDragID == nil {
+                            self.model.hideOverlay(reason: "tap")
                         }
                     }
 

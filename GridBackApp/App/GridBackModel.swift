@@ -313,21 +313,23 @@ final class GridBackModel: ObservableObject {
 
     func toggleOverlay() {
         if isOverlayVisible {
-            hideOverlay()
+            hideOverlay(reason: "toggle")
         } else {
             showOverlay()
         }
     }
 
     func showOverlay() {
+        Issue4Log.overlayShown()
         clearDismissedOverlay()
         isOverlayVisible = true
         delegate?.gridBackShowOverlay()
         rescan()
     }
 
-    func hideOverlay() {
+    func hideOverlay(reason: String) {
         guard isOverlayVisible else { return }
+        Issue4Log.overlayHidden(reason: reason)
         isOverlayVisible = false
         delegate?.gridBackHideOverlay()
     }
@@ -505,11 +507,11 @@ final class GridBackModel: ObservableObject {
             searchQuery = ""
             selectedResultIndex = 0
         case .dismiss:
-            hideOverlay()
+            hideOverlay(reason: "escape")
         case .closeFolder:
             if folderCloseInFlight {
                 closeFolder()
-                hideOverlay()
+                hideOverlay(reason: "escape")
             } else {
                 requestCloseFolder()
             }
@@ -549,7 +551,7 @@ final class GridBackModel: ObservableObject {
                         NSApp.yieldActivation(to: launched)
                         _ = launched.activate(from: .current, options: [])
                     }
-                    self.hideOverlay()
+                    self.hideOverlay(reason: "launch")
                 }
             }
         }
