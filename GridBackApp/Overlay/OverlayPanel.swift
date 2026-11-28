@@ -91,9 +91,26 @@ enum Issue4Log {
     }
 
     static func keyDown(place: String, code: UInt16, timestamp: TimeInterval, dragActive: Bool) {
-        let active = dragActive ? "yes" : "no"
+        let drag = dragActive ? "yes" : "no"
         let ts = Self.stamp(timestamp)
-        print("[#4] keyDown where=\(place) code=\(code) ts=\(ts) dragActive=\(active)")
+        let active = Self.yes(NSApp.isActive)
+        let key = Self.windowClass(NSApp.keyWindow)
+        let held = Self.yes(NSEvent.pressedMouseButtons != 0)
+        print("[#4] keyDown where=\(place) code=\(code) ts=\(ts) dragActive=\(drag) active=\(active) key=\(key) held=\(held)")
+    }
+
+    static func flagsChanged(code: UInt16, timestamp: TimeInterval) {
+        let ts = Self.stamp(timestamp)
+        let active = Self.yes(NSApp.isActive)
+        let key = Self.windowClass(NSApp.keyWindow)
+        print("[#4] flags code=\(code) ts=\(ts) active=\(active) key=\(key)")
+    }
+
+    static func mouse(down: Bool, window: NSWindow?, timestamp: TimeInterval) {
+        let which = down ? "down" : "up"
+        let win = Self.windowClass(window)
+        let ts = Self.stamp(timestamp)
+        print("[#4] mouse \(which) win=\(win) ts=\(ts)")
     }
 
     static func spike(_ name: String, timestamp: TimeInterval, begin: Bool = false, end: Bool = false) {
@@ -223,6 +240,14 @@ enum Issue4Log {
 
     private static func stamp(_ time: TimeInterval) -> String {
         String(format: "%.6f", locale: Locale(identifier: "en_US_POSIX"), time)
+    }
+
+    private static func yes(_ value: Bool) -> String { value ? "yes" : "no" }
+
+    /// Class name only. Nil when no window is key, or the event has no window.
+    private static func windowClass(_ window: NSWindow?) -> String {
+        guard let window else { return "nil" }
+        return String(describing: type(of: window))
     }
 
     /// Same clock as a key. Nil when this callback is not inside an event.

@@ -89,8 +89,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, GridBackUIDelegate {
     }
 
     private func installKeyMonitor() {
-        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+        let mask: NSEvent.EventTypeMask = [.keyDown, .flagsChanged, .leftMouseDown, .leftMouseUp]
+        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: mask) { [weak self] event in
             guard let self else { return event }
+            if event.type == .flagsChanged {
+                Issue4Log.flagsChanged(code: event.keyCode, timestamp: event.timestamp)
+                return event
+            }
+            if event.type == .leftMouseDown || event.type == .leftMouseUp {
+                Issue4Log.mouse(
+                    down: event.type == .leftMouseDown,
+                    window: event.window,
+                    timestamp: event.timestamp
+                )
+                return event
+            }
             Issue4Log.keyDown(
                 place: "local",
                 code: event.keyCode,
