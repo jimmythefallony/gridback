@@ -492,6 +492,19 @@ final class FolderTests: XCTestCase {
         XCTAssertEqual(GridReorderMotion.displacedDuration, 0.16, accuracy: 0.0001)
     }
 
+    func testFolderNeighborsKeepSlidingDuringADragAndEaseHomeOnCancel() {
+        XCTAssertEqual(
+            FolderNeighborSlide.forDrag(reduceMotion: false, returningHome: false),
+            .easeInOut(GridReorderMotion.displacedDuration)
+        )
+        XCTAssertEqual(
+            FolderNeighborSlide.forDrag(reduceMotion: false, returningHome: true),
+            .easeOut(GridReorderMotion.cancelDuration)
+        )
+        XCTAssertEqual(FolderNeighborSlide.forDrag(reduceMotion: true, returningHome: false), .still)
+        XCTAssertEqual(GridReorderMotion.cancelDuration, 0.22, accuracy: 0.0001)
+    }
+
     func testHoverOpenStaysUntilThePointerLeavesBothTheTileAndThePanel() {
         let tileMin = 360.0
         let tileMax = 440.0

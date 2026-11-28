@@ -145,4 +145,24 @@ public struct LaunchGridLayout: Equatable, Sendable {
 /// How neighboring icons slide when a drag changes their slots.
 public enum GridReorderMotion {
     public static let displacedDuration: Double = 0.16
+    /// The cancelled icon and the icons it displaced share this ease-out.
+    public static let cancelDuration: Double = 0.22
+}
+
+/// How icons already in an open folder move when their order changes.
+public enum FolderNeighborSlide: Equatable, Sendable {
+    case still
+    case easeInOut(Double)
+    case easeOut(Double)
+
+    /// A drag uses the grid's slide. Cancelling uses the same ease-out as the icon going home.
+    public static func forDrag(reduceMotion: Bool, returningHome: Bool) -> FolderNeighborSlide {
+        if reduceMotion {
+            return .still
+        }
+        if returningHome {
+            return .easeOut(GridReorderMotion.cancelDuration)
+        }
+        return .easeInOut(GridReorderMotion.displacedDuration)
+    }
 }

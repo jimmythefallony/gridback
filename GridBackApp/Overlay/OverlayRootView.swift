@@ -135,6 +135,7 @@ struct OverlayRootView: View {
                         holdDismiss: holdDismiss,
                         passesDragThrough: !folderClickGate.outsideClickClosesFolder,
                         suppressLaunch: blockLaunch,
+                        returningHome: returningHome,
                         gridChromeVisible: $gridChromeVisible,
                         iconFrames: $folderIconFrames,
                         panelFrame: $folderPanel,
@@ -395,7 +396,7 @@ struct OverlayRootView: View {
             self.abandonDragVisuals()
             return
         }
-        withAnimation(.easeOut(duration: 0.22)) {
+        withAnimation(.easeOut(duration: GridReorderMotion.cancelDuration)) {
             if var session = self.reorder {
                 session.restoreOriginal()
                 self.reorder = session
@@ -410,7 +411,7 @@ struct OverlayRootView: View {
         }
         self.slideToken += 1
         let token = self.slideToken
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.22) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + GridReorderMotion.cancelDuration) {
             guard self.slideToken == token else { return }
             self.abandonDragVisuals()
         }
@@ -1389,6 +1390,7 @@ private struct FolderCover: View {
     var holdDismiss: Bool
     var passesDragThrough: Bool
     var suppressLaunch: Bool
+    var returningHome: Bool
     @Binding var gridChromeVisible: Bool
     @Binding var iconFrames: [String: CGRect]
     @Binding var panelFrame: CGRect
@@ -1474,6 +1476,17 @@ private struct FolderCover: View {
             .onDisappear { commitName() }
     }
 
+    private var neighborAnimation: Animation? {
+        switch FolderNeighborSlide.forDrag(reduceMotion: reduceMotion, returningHome: returningHome) {
+        case .still:
+            return nil
+        case .easeInOut(let seconds):
+            return .easeInOut(duration: seconds)
+        case .easeOut(let seconds):
+            return .easeOut(duration: seconds)
+        }
+    }
+
     private func card(metrics: FolderOpenMetrics, shape: FolderContainerShape, progress: Double) -> some View {
         let radius = shape.cornerRadius
         return ZStack(alignment: .topLeading) {
@@ -1516,6 +1529,7 @@ private struct FolderCover: View {
                     .opacity(id == hiddenID ? 0 : progress)
             }
         }
+        .animation(neighborAnimation, value: arrangedIDs)
         .frame(width: shape.width, height: shape.height)
         .background {
             RoundedRectangle(cornerRadius: radius, style: .continuous)
