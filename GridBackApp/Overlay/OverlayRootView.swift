@@ -1559,6 +1559,7 @@ private struct IconPressCatcher: NSViewRepresentable {
         view.onDown = onDown
         view.onDrag = onDrag
         view.onUp = onUp
+        view.setAccessibilityElement(false)
         return view
     }
 
@@ -1577,11 +1578,6 @@ private final class IconPressView: NSView {
     var onUp: (() -> Void)?
 
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
-
-    override var isAccessibilityElement: Bool {
-        get { false }
-        set { _ = newValue }
-    }
 
     override func hitTest(_ point: NSPoint) -> NSView? {
         guard self.hit?(self.overlayPoint(fromSuperview: point)) == true else { return nil }
