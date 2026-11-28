@@ -39,7 +39,7 @@ public struct IconPress: Equatable, Sendable {
             let dy = y - originY
             if dx * dx + dy * dy >= Self.threshold * Self.threshold {
                 phase = .dragging(id: id)
-                return .beginDrag(id)
+                return .beginDrag(id: id)
             }
             return .none
         case .dragging:
@@ -53,7 +53,7 @@ public struct IconPress: Equatable, Sendable {
         switch phase {
         case .pressed(let id, _, _):
             phase = .idle
-            return .launch(id)
+            return .launch(id: id)
         case .dragging:
             phase = .idle
             return .commit
