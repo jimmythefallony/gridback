@@ -33,10 +33,11 @@ final class GridFadeTests: XCTestCase {
         XCTAssertEqual(fade.phase, .closing)
         XCTAssertEqual(closing.alpha, 0)
         XCTAssertEqual(closing.duration, GridFade.closeDuration)
-        XCTAssertEqual(closing.curve, .easeIn)
+        XCTAssertEqual(closing.curve, GridFade.closeCurve)
         XCTAssertEqual(closing.iconDelay, 0)
-        XCTAssertEqual(closing.scalesIcons, true)
-        XCTAssertEqual(closing.iconScale, GridFade.iconScale)
+        XCTAssertEqual(closing.iconDuration, GridFade.closeDuration)
+        XCTAssertFalse(closing.scalesIcons)
+        XCTAssertEqual(closing.iconScale, 1)
         XCTAssertEqual(closing.iconOpacity, 0)
         XCTAssertNotEqual(opening.generation, closing.generation)
         XCTAssertNil(fade.complete(generation: opening.generation))
@@ -105,8 +106,9 @@ final class GridFadeTests: XCTestCase {
         XCTAssertEqual(close.iconScale, 1)
         XCTAssertEqual(close.iconDelay, 0)
         XCTAssertEqual(close.iconOpacity, 1)
-        XCTAssertEqual(close.duration, GridFade.reducedDuration)
-        XCTAssertEqual(close.curve, .linear)
+        XCTAssertEqual(close.duration, GridFade.reducedCloseDuration)
+        XCTAssertEqual(close.iconDuration, GridFade.reducedCloseDuration)
+        XCTAssertEqual(close.curve, .easeOut)
         XCTAssertLessThan(close.duration, GridFade.closeDuration)
         XCTAssertLessThan(open.duration, GridFade.openDuration)
     }
@@ -119,6 +121,24 @@ final class GridFadeTests: XCTestCase {
         XCTAssertEqual(fade.complete(generation: opening.generation), .open)
         XCTAssertNil(fade.show(reduceMotion: false))
         XCTAssertEqual(fade.phase, .open)
+    }
+
+    func testCloseFadesWithTheIconsAndDoesNotGrow() throws {
+        var fade = GridFade()
+        XCTAssertEqual(fade.complete(generation: fade.show(reduceMotion: false)?.generation ?? -1), .open)
+        let close = try XCTUnwrap(fade.hide(reduceMotion: false))
+        XCTAssertEqual(close.duration, 0.25, accuracy: 0.000_000_1)
+        XCTAssertEqual(close.iconDuration, close.duration)
+        XCTAssertEqual(close.iconDelay, 0)
+        XCTAssertEqual(close.curve, .cubic(0.16, 1, 0.3, 1))
+        XCTAssertEqual(close.iconScale, 1)
+        XCTAssertFalse(close.scalesIcons)
+        XCTAssertTrue(close.fadesIcons)
+        XCTAssertEqual(close.iconOpacity, 0)
+        let open = try XCTUnwrap(fade.show(reduceMotion: false))
+        XCTAssertEqual(open.curve, .easeOut)
+        XCTAssertEqual(open.iconScale, GridFade.iconScale)
+        XCTAssertTrue(open.scalesIcons)
     }
 
     func testHideWhileClosedDoesNothing() {

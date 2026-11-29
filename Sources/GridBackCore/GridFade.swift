@@ -4,9 +4,10 @@ import Foundation
 ///
 /// Open takes a quarter second and eases out. The wallpaper fades in, and the
 /// icon page follows a moment later, shrinking from a little larger than rest.
-/// Close is quicker and eases in: the page grows back and fades out with the
-/// wallpaper, with no delay. Reduce Motion drops the zoom and uses one short
-/// cross-fade. There is no spring.
+/// Close takes the same quarter second. The page stays at its resting size and
+/// fades out with the wallpaper, with no delay. Reduce Motion drops the zoom.
+/// Opening then uses one short linear cross-fade, and closing uses a slightly
+/// longer ease-out. There is no spring.
 ///
 /// The windows stay up while a close is playing. A show during that close
 /// reverses, and the close's completion is ignored. A hide during the open
@@ -24,6 +25,8 @@ public struct GridFade: Equatable, Sendable {
         case easeOut
         case easeIn
         case linear
+        /// Cubic bezier control points, in order x1, y1, x2, y2.
+        case cubic(Double, Double, Double, Double)
     }
 
     /// One step the windows and the icon page should play.
@@ -48,10 +51,14 @@ public struct GridFade: Equatable, Sendable {
     }
 
     public static let openDuration = 0.25
-    public static let closeDuration = 0.18
+    public static let closeDuration = 0.25
+    /// Reduce Motion close. The open cross-fade stays on `reducedDuration`.
+    public static let reducedCloseDuration = 0.20
     public static let reducedDuration = 0.15
     public static let iconScale = 1.08
     public static let iconDelay = 0.03
+    /// Close only. cubic-bezier(0.16, 1, 0.3, 1).
+    public static let closeCurve = Curve.cubic(0.16, 1, 0.3, 1)
 
     public private(set) var phase: Phase
     public private(set) var generation: Int
@@ -102,7 +109,7 @@ public struct GridFade: Equatable, Sendable {
     }
 
     public static func windowDuration(opening: Bool, reduceMotion: Bool) -> Double {
-        if reduceMotion { return reducedDuration }
+        if reduceMotion { return opening ? reducedDuration : reducedCloseDuration }
         return opening ? openDuration : closeDuration
     }
 
@@ -113,7 +120,7 @@ public struct GridFade: Equatable, Sendable {
 
     /// The icon page finishes with the wallpaper. On a fresh open it waits out the lead-in first.
     public static func iconDuration(opening: Bool, fresh: Bool, reduceMotion: Bool) -> Double {
-        if reduceMotion { return reducedDuration }
+        if reduceMotion { return opening ? reducedDuration : reducedCloseDuration }
         if opening && fresh { return openDuration - iconDelay }
         return opening ? openDuration : closeDuration
     }
@@ -123,8 +130,8 @@ public struct GridFade: Equatable, Sendable {
     }
 
     public static func curve(opening: Bool, reduceMotion: Bool) -> Curve {
-        if reduceMotion { return .linear }
-        return opening ? .easeOut : .easeIn
+        if reduceMotion { return opening ? .linear : .easeOut }
+        return opening ? .easeOut : closeCurve
     }
 
     private mutating func beginOpen(reduceMotion: Bool, fresh: Bool) -> Transition {
@@ -155,8 +162,8 @@ public struct GridFade: Equatable, Sendable {
             alpha: 0,
             duration: Self.windowDuration(opening: false, reduceMotion: reduceMotion),
             curve: Self.curve(opening: false, reduceMotion: reduceMotion),
-            iconScale: Self.presentedIconScale(reduceMotion: reduceMotion),
-            scalesIcons: !reduceMotion,
+            iconScale: 1,
+            scalesIcons: false,
             fadesIcons: !reduceMotion,
             iconOpacity: reduceMotion ? 1 : 0,
             iconDelay: 0,

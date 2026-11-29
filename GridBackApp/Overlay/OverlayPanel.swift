@@ -273,6 +273,8 @@ enum OverlayFade {
             return CAMediaTimingFunction(name: .easeIn)
         case .linear:
             return CAMediaTimingFunction(name: .linear)
+        case .cubic(let x1, let y1, let x2, let y2):
+            return CAMediaTimingFunction(controlPoints: Float(x1), Float(y1), Float(x2), Float(y2))
         }
     }
 }

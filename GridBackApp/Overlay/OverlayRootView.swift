@@ -644,8 +644,8 @@ struct OverlayRootView: View {
         case .closing:
             iconMotion += 1
             let duration = GridFade.iconDuration(opening: false, fresh: false, reduceMotion: false)
-            withAnimation(.easeIn(duration: duration)) {
-                iconPageScale = CGFloat(GridFade.iconScale)
+            withAnimation(Self.iconCloseAnimation(duration: duration)) {
+                iconPageScale = 1
                 iconPageOpacity = 0
             }
         case .open:
@@ -658,6 +658,19 @@ struct OverlayRootView: View {
             }
         case .closed:
             iconMotion += 1
+        }
+    }
+
+    private static func iconCloseAnimation(duration: Double) -> Animation {
+        switch GridFade.curve(opening: false, reduceMotion: false) {
+        case .cubic(let x1, let y1, let x2, let y2):
+            return .timingCurve(x1, y1, x2, y2, duration: duration)
+        case .easeOut:
+            return .easeOut(duration: duration)
+        case .easeIn:
+            return .easeIn(duration: duration)
+        case .linear:
+            return .linear(duration: duration)
         }
     }
 
