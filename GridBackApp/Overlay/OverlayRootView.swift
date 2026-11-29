@@ -643,7 +643,9 @@ struct OverlayRootView: View {
             }
         case .closing:
             iconMotion += 1
-            let duration = GridFade.iconDuration(opening: false, fresh: false, reduceMotion: false)
+            let duration = model.closeStyle == .launch
+                ? GridFade.launchCloseDuration
+                : GridFade.iconDuration(opening: false, fresh: false, reduceMotion: false)
             withAnimation(.easeIn(duration: duration)) {
                 iconPageScale = CGFloat(GridFade.iconScale)
                 iconPageOpacity = 0

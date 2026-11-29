@@ -137,6 +137,7 @@ final class OverlayController: NSObject {
         if fade.phase == .closing {
             return
         }
+        let closeStyle = model?.consumeCloseStyle() ?? .mirror
         GridOpenTrace.shared.gridClosed()
         wantsGrid = false
         showingPlainFill = false
@@ -158,14 +159,14 @@ final class OverlayController: NSObject {
         onHidden = completion
         OverlayFade.releaseInteraction(on: panel)
         let reduced = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-        guard let transition = fade.hide(reduceMotion: reduced) else {
+        guard let transition = fade.hide(reduceMotion: reduced, style: closeStyle) else {
             settleClosedWithoutAnimation()
             let done = onHidden
             onHidden = nil
             done?()
             return
         }
-        model?.setFadePhase(.closing)
+        model?.setFadePhase(.closing, closeStyle: closeStyle)
         let generation = transition.generation
         OverlayFade.animate(
             panel: panel,
