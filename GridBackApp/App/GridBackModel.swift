@@ -27,6 +27,9 @@ final class GridBackModel: ObservableObject {
     @Published private(set) var isOverlayVisible = false
     /// Icon-page zoom. Search, Settings, and the folder explainer keep reading `isOverlayVisible`.
     @Published private(set) var fadePhase: GridFade.Phase = .closed
+    /// Set before a launch so the close that follows, including one started by
+    /// another app becoming active, uses the short fade. Consumed by that close.
+    private(set) var closeStyle = GridFade.CloseStyle.mirror
     @Published private(set) var launchError: String?
     @Published private(set) var shortcut: ShortcutChord
     @Published private(set) var pressedID: String?
@@ -333,7 +336,18 @@ final class GridBackModel: ObservableObject {
     /// The overlay reports each step of the fade. Search and the open folder stay
     /// until the close has finished, so the fade-out matches what was on screen.
     /// The next open clears them first if that close was reversed.
-    func setFadePhase(_ phase: GridFade.Phase) {
+    func consumeCloseStyle() -> GridFade.CloseStyle {
+        let style = closeStyle
+        closeStyle = .mirror
+        return style
+    }
+
+    func setFadePhase(_ phase: GridFade.Phase, closeStyle: GridFade.CloseStyle = .mirror) {
+        if phase == .closing {
+            self.closeStyle = closeStyle
+        } else {
+            self.closeStyle = .mirror
+        }
         fadePhase = phase
         if phase == .closed {
             clearDismissedOverlay()
@@ -565,11 +579,15 @@ final class GridBackModel: ObservableObject {
             showLaunchError(String(localized: "That app is no longer available."))
             return
         }
+        closeStyle = .launch
         launcher.launch(record) { [weak self] result in
             DispatchQueue.main.async {
                 guard let self else { return }
                 switch result {
                 case .failure(let error):
+                    if self.fadePhase != .closing {
+                        self.closeStyle = .mirror
+                    }
                     self.log.error("Launch failed for \(record.displayName, privacy: .public): \(error.localizedDescription, privacy: .public)")
                     self.showLaunchError(String(localized: "Couldn't open \(record.displayName)."))
                 case .success(let launched):

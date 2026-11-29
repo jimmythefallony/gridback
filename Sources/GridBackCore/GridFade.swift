@@ -4,10 +4,10 @@ import Foundation
 ///
 /// Open takes a quarter second and eases out. The wallpaper fades in, and the
 /// icon page follows a moment later, shrinking from a little larger than rest.
-/// Close takes the same quarter second. The page stays at its resting size and
-/// fades out with the wallpaper, with no delay. Reduce Motion drops the zoom.
-/// Opening then uses one short linear cross-fade, and closing uses a slightly
-/// longer ease-out. There is no spring.
+/// Close is that same motion played backwards: the icons grow and fade first,
+/// and the wallpaper finishes a moment later. Launching an app uses the short
+/// close. Reduce Motion drops the zoom and uses one short linear cross-fade
+/// in both directions. There is no spring.
 ///
 /// The windows stay up while a close is playing. A show during that close
 /// reverses, and the close's completion is ignored. A hide during the open
@@ -25,8 +25,12 @@ public struct GridFade: Equatable, Sendable {
         case easeOut
         case easeIn
         case linear
-        /// Cubic bezier control points, in order x1, y1, x2, y2.
-        case cubic(Double, Double, Double, Double)
+    }
+
+    /// Which close to play. `.launch` is the short fade used when an app opens.
+    public enum CloseStyle: Equatable, Sendable {
+        case mirror
+        case launch
     }
 
     /// One step the windows and the icon page should play.
@@ -52,13 +56,11 @@ public struct GridFade: Equatable, Sendable {
 
     public static let openDuration = 0.25
     public static let closeDuration = 0.25
-    /// Reduce Motion close. The open cross-fade stays on `reducedDuration`.
-    public static let reducedCloseDuration = 0.20
+    /// The short close used when an app is launched.
+    public static let launchCloseDuration = 0.18
     public static let reducedDuration = 0.15
     public static let iconScale = 1.08
     public static let iconDelay = 0.03
-    /// Close only. cubic-bezier(0.16, 1, 0.3, 1).
-    public static let closeCurve = Curve.cubic(0.16, 1, 0.3, 1)
 
     public private(set) var phase: Phase
     public private(set) var generation: Int
@@ -83,10 +85,10 @@ public struct GridFade: Equatable, Sendable {
 
     /// Start a close, or reverse an open that has not finished.
     /// A hide while a close is already playing, or while nothing is open, does nothing.
-    public mutating func hide(reduceMotion: Bool) -> Transition? {
+    public mutating func hide(reduceMotion: Bool, style: CloseStyle = .mirror) -> Transition? {
         switch phase {
         case .opening, .open:
-            return beginClose(reduceMotion: reduceMotion)
+            return beginClose(reduceMotion: reduceMotion, style: style)
         case .closing, .closed:
             return nil
         }
@@ -109,7 +111,7 @@ public struct GridFade: Equatable, Sendable {
     }
 
     public static func windowDuration(opening: Bool, reduceMotion: Bool) -> Double {
-        if reduceMotion { return opening ? reducedDuration : reducedCloseDuration }
+        if reduceMotion { return reducedDuration }
         return opening ? openDuration : closeDuration
     }
 
@@ -118,11 +120,12 @@ public struct GridFade: Equatable, Sendable {
         return iconDelay
     }
 
-    /// The icon page finishes with the wallpaper. On a fresh open it waits out the lead-in first.
+    /// A fresh open waits out the lead-in, then finishes with the wallpaper.
+    /// A mirrored close starts at once and finishes that same lead-in early.
     public static func iconDuration(opening: Bool, fresh: Bool, reduceMotion: Bool) -> Double {
-        if reduceMotion { return opening ? reducedDuration : reducedCloseDuration }
-        if opening && fresh { return openDuration - iconDelay }
-        return opening ? openDuration : closeDuration
+        if reduceMotion { return reducedDuration }
+        if !opening || fresh { return openDuration - iconDelay }
+        return openDuration
     }
 
     public static func presentedIconScale(reduceMotion: Bool) -> Double {
@@ -130,8 +133,8 @@ public struct GridFade: Equatable, Sendable {
     }
 
     public static func curve(opening: Bool, reduceMotion: Bool) -> Curve {
-        if reduceMotion { return opening ? .linear : .easeOut }
-        return opening ? .easeOut : closeCurve
+        if reduceMotion { return .linear }
+        return opening ? .easeOut : .easeIn
     }
 
     private mutating func beginOpen(reduceMotion: Bool, fresh: Bool) -> Transition {
@@ -153,21 +156,23 @@ public struct GridFade: Equatable, Sendable {
         )
     }
 
-    private mutating func beginClose(reduceMotion: Bool) -> Transition {
+    private mutating func beginClose(reduceMotion: Bool, style: CloseStyle) -> Transition {
+        let quick = style == .launch && !reduceMotion
+        let duration = quick ? Self.launchCloseDuration : Self.windowDuration(opening: false, reduceMotion: reduceMotion)
         generation += 1
         phase = .closing
         return Transition(
             phase: .closing,
             generation: generation,
             alpha: 0,
-            duration: Self.windowDuration(opening: false, reduceMotion: reduceMotion),
+            duration: duration,
             curve: Self.curve(opening: false, reduceMotion: reduceMotion),
-            iconScale: 1,
-            scalesIcons: false,
+            iconScale: Self.presentedIconScale(reduceMotion: reduceMotion),
+            scalesIcons: !reduceMotion,
             fadesIcons: !reduceMotion,
             iconOpacity: reduceMotion ? 1 : 0,
             iconDelay: 0,
-            iconDuration: Self.iconDuration(opening: false, fresh: false, reduceMotion: reduceMotion),
+            iconDuration: quick ? duration : Self.iconDuration(opening: false, fresh: false, reduceMotion: reduceMotion),
             fresh: false
         )
     }

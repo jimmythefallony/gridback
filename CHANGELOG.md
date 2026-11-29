@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Closing the grid now fades out more slowly and smoothly, closer to Launchpad.
+- Closing the grid now plays the opening animation in reverse. Launching an app still closes quickly.
 - Pressing Escape while dragging an icon now slides it back to where it was.
 - Icons no longer highlight when the pointer rests on them, matching Launchpad. A press still highlights until you let go or start a drag.
 - Keep the GitHub check tools up to date automatically.
