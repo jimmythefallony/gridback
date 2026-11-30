@@ -36,7 +36,8 @@ public struct IconHitLayout: Equatable, Sendable {
 
 public enum IconHitting {
     /// `pointX` is along the page strip: page 0 starts at 0 and each later page starts one `pageWidth` further on.
-    /// A point inside an open folder card is tested there first. Outside that card, the grid is tested.
+    /// While a folder card is on screen, including while it animates closed, only that card is tested.
+    /// A point outside it is not a hit, so the click can close the folder and nothing underneath.
     public static func iconHit(
         pointX: Double,
         pointY: Double,
@@ -44,11 +45,8 @@ public enum IconHitting {
         layout: IconHitLayout,
         folder: FolderCardHit?
     ) -> IconHit? {
-        if let folder, let hit = folderHit(x: pointX, y: pointY, folder: folder) {
-            return hit
-        }
-        if let folder, isInside(x: pointX, y: pointY, folder: folder) {
-            return nil
+        if let folder {
+            return folderHit(x: pointX, y: pointY, folder: folder)
         }
         let pageX = pointX - Double(page) * layout.grid.pageWidth
         guard let slot = layout.grid.hitSlot(x: pageX, y: pointY) else { return nil }
