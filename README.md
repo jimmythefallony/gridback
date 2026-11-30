@@ -14,11 +14,11 @@ This is version 0.4.0. It is open source, and it is not a finished product.
 
 No accounts, no tracking, nothing leaves your Mac unless you turn it on.
 
-To show a blurred copy behind your apps, GridBack opens your wallpaper image and nothing else. If that image is in Desktop, Documents, Downloads, or on a removable disk, GridBack asks you first, and then macOS asks. An image in iCloud Drive is opened only when it is already on this Mac. Nothing leaves the Mac.
+To show a blurred copy behind your apps, GridBack opens your wallpaper image and nothing else. GridBack asks once before using a wallpaper from a private folder like Downloads. Nothing leaves the Mac.
 
 To see that question again, quit GridBack and run ./scripts/reset-folder-ask.sh.
 
-GridBack writes basic speed and memory numbers to the Mac's own log, which never leaves the Mac.
+GridBack records its speed and memory use on your Mac only, for troubleshooting. Nothing is sent anywhere.
 
 To read a summary of those numbers, run ./scripts/perf-report.sh.
 
@@ -45,7 +45,7 @@ These were checked on a real Mac running macOS 27, built with Xcode 27.2.
 - Drag an app onto another app and rest there briefly. GridBack makes a folder with those two apps and opens it. Resting on a folder that already exists adds the app to it.
 - Hold an app on an existing folder for about a second. The folder opens while you are still holding the app. Move into the folder and let go in a gap to place it there. Let go outside the folder and the app stays on the grid.
 - Open a folder and drag an app out. The icon stays under the pointer, the folder closes, and you can drop the app in a gap on the grid.
-- Inside an open folder you can drag apps into a new order. Click an empty part of the screen to close the folder. The folder grows out of its tile when it opens, and it shrinks back into that tile when it closes. The rest of the grid fades out and back in place. If Reduce Motion is on, the folder opens and closes without that movement.
+- Inside an open folder you can drag apps into a new order. Click an empty part of the screen to close the folder. That click does not open the app or folder underneath. The folder grows out of its tile when it opens, and it shrinks back into that tile when it closes. The rest of the grid fades out and back in place. If Reduce Motion is on, the folder opens and closes without that movement.
 - Drag an app to the left or right edge of the screen to move it to another page.
 - Change pages with a two-finger swipe on the trackpad, the left and right arrow keys, or the arrows on the screen. A quick flick settles on the next page.
 - The grid fades and zooms gently when it opens. Closing plays that animation in reverse. Opening an app closes the grid more quickly.
