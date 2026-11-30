@@ -73,7 +73,47 @@ final class IconHitTests: XCTestCase {
             layout: IconHitLayout(pages: [[.app("mail")]], grid: grid),
             folder: card
         )
-        XCTAssertNotEqual(outside, .folder(id: "notes"))
+        XCTAssertNil(outside)
+    }
+
+    func testGridIconsJustOutsideAnOpenFolderAreNotHits() {
+        let layout = IconHitLayout(pages: [[.app("mail"), .folder("projects")]], grid: grid)
+        let app = iconCentre(slot: 0)
+        let folderIcon = iconCentre(slot: 1)
+        XCTAssertEqual(
+            IconHitting.iconHit(pointX: app.x, pointY: app.y, page: 0, layout: layout, folder: nil),
+            .grid(id: "mail")
+        )
+        XCTAssertEqual(
+            IconHitting.iconHit(pointX: folderIcon.x, pointY: folderIcon.y, page: 0, layout: layout, folder: nil),
+            .grid(id: "projects")
+        )
+        let open = folderCard(minX: folderIcon.x + 8, minY: folderIcon.y + 8)
+        XCTAssertNil(IconHitting.iconHit(pointX: app.x, pointY: app.y, page: 0, layout: layout, folder: open))
+        XCTAssertNil(IconHitting.iconHit(pointX: folderIcon.x, pointY: folderIcon.y, page: 0, layout: layout, folder: open))
+    }
+
+    func testGridIconsJustOutsideAClosingFolderAreNotHits() {
+        let layout = IconHitLayout(pages: [[.app("mail"), .folder("projects")]], grid: grid)
+        let app = iconCentre(slot: 0)
+        let folderIcon = iconCentre(slot: 1)
+        let closing = folderCard(minX: folderIcon.x + 8, minY: folderIcon.y + 8)
+        XCTAssertNil(IconHitting.iconHit(pointX: app.x, pointY: app.y, page: 0, layout: layout, folder: closing))
+        XCTAssertNil(IconHitting.iconHit(pointX: folderIcon.x, pointY: folderIcon.y, page: 0, layout: layout, folder: closing))
+    }
+
+    private func folderCard(minX: Double, minY: Double) -> FolderCardHit {
+        let open = FolderPanelMetrics.openMetrics(
+            gridWidth: grid.gridWidth,
+            columns: 4,
+            columnStride: grid.columnStride,
+            rowStride: grid.rowStride,
+            iconSide: grid.iconSide,
+            overlayWidth: grid.pageWidth,
+            availableHeight: grid.gridHeight,
+            appCount: 1
+        )
+        return FolderCardHit(minX: minX, minY: minY, ids: ["notes"], tileSide: grid.iconSide, open: open)
     }
 
     private func iconCentre(slot: Int) -> (x: Double, y: Double) {

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Clicking outside an open folder now only closes it, instead of also opening what's underneath.
 - Closing the grid now plays the opening animation in reverse. Launching an app still closes quickly.
 - Pressing Escape while dragging an icon now slides it back to where it was.
 - Icons no longer highlight when the pointer rests on them, matching Launchpad. A press still highlights until you let go or start a drag.
