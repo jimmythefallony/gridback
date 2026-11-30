@@ -6,7 +6,6 @@
 
 - Closing the grid plays the opening animation in reverse. Launching an app still closes quickly.
 - Pressing Escape while dragging an icon slides it back to where it was.
-- Clicking outside an open folder now only closes it, instead of also opening what's underneath.
 - Icons no longer highlight when the pointer rests on them, matching Launchpad. A press still highlights until you let go or start a drag.
 - You can rearrange apps inside an open folder.
 - The grid fades and zooms gently when it opens and closes, like Launchpad.
@@ -15,7 +14,6 @@
 - After that folder is allowed, opening the grid shows the blurred wallpaper even when GridBack Settings is closed. Settings shows whether GridBack can read the folder, and what to do next.
 - A colour you pick yourself in Wallpaper settings is matched, with dark or light text so it stays readable.
 - An Aerial desktop shows a blurred frame of that scene. A Shuffle or time-of-day Aerial updates the next time the grid opens.
-- The open summary treats a gap of a minute or longer as idle. Each open still records how long the grid stayed closed, and the average over every gap is still shown.
 - GridBack records its speed and memory use on your Mac only, for troubleshooting. Nothing is sent anywhere.
 - Behind the scenes: checks run on every pull request, including the folder-access tests, and the GitHub check tools stay up to date.
 
