@@ -8,12 +8,39 @@
 # unzipped app passes every gate:
 #   codesign --verify --deep --strict
 #   codesign -dv shows a signature
+#   codesign -dv shows the Hardened Runtime flag
 #   the app launches, the process is running, and it quits
 #
 # The signature is ad-hoc, not a Developer ID signature, and the app is not
 # notarized. A downloaded copy still shows the Gatekeeper warning.
 # The file name is historical.
 set -euo pipefail
+
+# Exit unless codesign -dv shows the Hardened Runtime flag.
+# Accept flags=0x10000(runtime), or any flags field that contains runtime.
+require_runtime_flag() {
+  local app="$1"
+  local label="$2"
+  local details flags_field
+  details="$(codesign -dv "${app}" 2>&1)" || {
+    printf '%s\n' "${details}" >&2
+    echo "codesign -dv failed on ${label}." >&2
+    exit 1
+  }
+  flags_field=""
+  if [[ "${details}" =~ flags=([^[:space:]]+) ]]; then
+    flags_field="${BASH_REMATCH[1]}"
+  fi
+  case "${flags_field}" in
+    *runtime*) ;;
+    *)
+      printf '%s\n' "${details}" >&2
+      echo "codesign -dv did not show the Hardened Runtime flag on ${label}." >&2
+      echo "Expected flags=0x10000(runtime), or flags containing runtime." >&2
+      exit 1
+      ;;
+  esac
+}
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BUILD="${ROOT}/build"
@@ -49,8 +76,10 @@ cp -R "${APP_SRC}" "${STAGE}/${APP_NAME}.app"
 
 # Copying the bundle can leave it unsigned or with a stale seal.
 # Sign only after that copy, and before the zip is made.
+# A forced re-sign drops Hardened Runtime unless --options runtime is set.
 echo "Ad-hoc signing ${APP_NAME}.app…"
-codesign --force --deep -s - "${STAGE}/${APP_NAME}.app"
+codesign --force --deep --options runtime -s - "${STAGE}/${APP_NAME}.app"
+require_runtime_flag "${STAGE}/${APP_NAME}.app" "the signed app"
 
 PLIST="${STAGE}/${APP_NAME}.app/Contents/Info.plist"
 VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "${PLIST}")"
@@ -79,6 +108,7 @@ if ! printf '%s\n' "${details}" | grep -q 'Signature='; then
   echo "codesign -dv did not show a signature." >&2
   exit 1
 fi
+require_runtime_flag "${APP}" "the unzipped app"
 
 echo "Launching the unzipped app…"
 before="$(pgrep -x "${APP_NAME}" || true)"
