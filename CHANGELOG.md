@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- GridBack now runs with Apple's Hardened Runtime, an extra layer of system protection.
+
 ## v0.4.0 (2026-11-29)
 
 - Closing the grid plays the opening animation in reverse. Launching an app still closes quickly.
