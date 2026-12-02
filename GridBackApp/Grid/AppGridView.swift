@@ -15,6 +15,7 @@ struct AppGridView: View {
     var displayFolders: [AppFolder]? = nil
     var suppressedAppID: String? = nil
     @Environment(\.ink) private var ink
+    @AccessibilityFocusState private var voiceOverAppID: String?
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -44,6 +45,10 @@ struct AppGridView: View {
             }
         }
         .frame(width: layout.pageWidth, height: layout.gridHeight)
+        .onChange(of: model.voiceOverFocusToken) { _, _ in
+            guard let id = model.voiceOverAppID, items.contains(where: { $0.id == id }) else { return }
+            voiceOverAppID = id
+        }
     }
 
     private static func slideAnimation(_ slide: FolderNeighborSlide) -> Animation? {
@@ -80,6 +85,7 @@ struct AppGridView: View {
                         .offset(y: -(layout.labelHeight + layout.iconLabelGap) / 2)
                 }
             }
+            .accessibilityFocused($voiceOverAppID, equals: id)
         case .folder(let id):
             let folder = (displayFolders ?? model.layout.folders).first { $0.id == id } ?? model.layout.folder(id)
             FolderTile(

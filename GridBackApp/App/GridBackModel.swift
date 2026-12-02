@@ -21,6 +21,9 @@ final class GridBackModel: ObservableObject {
     @Published private(set) var searchQuery = ""
     @Published private(set) var currentPage = 0
     @Published private(set) var openFolderID: String?
+    /// App VoiceOver should move to after a folder turns back into that app.
+    @Published private(set) var voiceOverAppID: String?
+    @Published private(set) var voiceOverFocusToken = 0
     @Published private(set) var folderCloseRequest = 0
     private var folderCloseInFlight = false
     @Published private(set) var selectedResultIndex = 0
@@ -653,18 +656,6 @@ final class GridBackModel: ObservableObject {
         save()
     }
 
-    func returnAppToGrid(_ appID: String) {
-        let page = layout.pages.indices.contains(currentPage) ? currentPage : 0
-        let slot = layout.pages.indices.contains(page) ? layout.pages[page].count : 0
-        let updated = FolderEditing.moveAppOut(layout: layout, appID: appID, toPage: page, toSlot: slot)
-        guard updated != layout else { return }
-        layout = updated
-        if let openFolderID, updated.folder(openFolderID) == nil {
-            self.openFolderID = nil
-        }
-        save()
-    }
-
     func renameFolder(_ id: String, to name: String) {
         let updated = FolderEditing.rename(layout: layout, folderID: id, name: name)
         guard updated != layout else { return }
@@ -672,11 +663,20 @@ final class GridBackModel: ObservableObject {
         save()
     }
 
-    func commitReorder(_ layout: Layout, page: Int) {
+    func commitReorder(_ layout: Layout, page: Int, focusAppID: String? = nil) {
         guard !isSearching else { return }
         if layout != self.layout {
             self.layout = layout
             save()
+        }
+        // A missing folder must not stay open. Escape would otherwise close
+        // that folder instead of the grid.
+        if let openFolderID, self.layout.folder(openFolderID) == nil {
+            closeFolder()
+        }
+        if let focusAppID {
+            voiceOverFocusToken += 1
+            voiceOverAppID = focusAppID
         }
         selectPage(page)
     }
