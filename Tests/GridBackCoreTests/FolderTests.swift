@@ -864,4 +864,190 @@ final class FolderTests: XCTestCase {
         XCTAssertEqual(again.folders[0].appIDs, ["a"])
         XCTAssertEqual(again.pages.first?.map(\.id), [only.id])
     }
+
+    func testAQuickDropDissolvesTheSourceFolderAndTheRemainingAppTakesItsSlot() {
+        let folder = AppFolder(id: "folder.work", name: "Work", appIDs: ["a", "b"])
+        let solo = AppFolder(id: "folder.solo", name: "Solo", appIDs: ["z"])
+        let origin = Layout(
+            pages: [[.app("c"), .folder(folder.id), .app("d"), .folder(solo.id)]],
+            folders: [folder, solo],
+            metrics: GridMetrics(columns: 7, rows: 5)
+        )
+        let preview = FolderEditing.moveAppOut(layout: origin, appID: "b", toPage: 0, toSlot: 0)
+        XCTAssertEqual(preview.folder(folder.id)?.appIDs, ["a"])
+        XCTAssertEqual(preview.pages[0].map(\.id), ["b", "c", folder.id, "d", solo.id])
+
+        let folderSlot = preview.pages[0].firstIndex(of: .folder(folder.id))
+        XCTAssertEqual(
+            DragArbitration.resolve(
+                draggedID: "b",
+                draggedIsFolder: false,
+                items: preview.pages[0],
+                slot: folderSlot,
+                overIconCenter: true,
+                dwellSeconds: 0.49
+            ),
+            .hold(targetID: folder.id, armed: false)
+        )
+
+        var drag = HeldDrag()
+        drag.pickInsideFolder(appID: "b", folderID: folder.id, index: 1, origin: origin)
+        drag.markExtracted()
+        let source = drag.sourceFolderID
+        XCTAssertEqual(drag.complete(), .reorder)
+        XCTAssertNil(drag.sourceFolderID)
+
+        let dissolved = FolderEditing.dissolveSingleAppFolder(layout: preview, folderID: source ?? "")
+        XCTAssertEqual(dissolved.revealedAppID, "a")
+        XCTAssertEqual(dissolved.layout.pages[0].map(\.id), ["b", "c", "a", "d", solo.id])
+        XCTAssertNil(dissolved.layout.folder(folder.id))
+        XCTAssertFalse(dissolved.layout.folders.contains { $0.name == "Work" })
+        XCTAssertEqual(dissolved.layout.folder(solo.id), solo)
+        XCTAssertEqual(dissolved.layout.orderedIDs.filter { $0 == "a" }.count, 1)
+
+        var gate = DragEscapeGate()
+        XCTAssertEqual(
+            gate.handle(
+                keyCode: SearchKeyRouting.escapeKeyCode,
+                modifiers: [],
+                dragIsActive: false,
+                folderIsOpen: dissolved.layout.folder(folder.id) != nil,
+                isSearching: false,
+                pointerIsDown: false
+            ),
+            .dismissGrid
+        )
+    }
+
+    func testHoldingTheAppBackInsideTheSameFolderKeepsIt() {
+        let folder = AppFolder(id: "folder.work", name: "Work", appIDs: ["a", "b"])
+        let origin = Layout(
+            pages: [[.folder(folder.id), .app("c")]],
+            folders: [folder],
+            metrics: twoByTwo
+        )
+        let preview = FolderEditing.moveAppOut(layout: origin, appID: "b", toPage: 0, toSlot: 1)
+        XCTAssertEqual(preview.folder(folder.id)?.appIDs, ["a"])
+
+        XCTAssertEqual(
+            DragArbitration.resolve(
+                draggedID: "b",
+                draggedIsFolder: false,
+                items: preview.pages[0],
+                slot: preview.pages[0].firstIndex(of: .folder(folder.id)),
+                overIconCenter: true,
+                dwellSeconds: FolderDrop.dwell
+            ),
+            .hold(targetID: folder.id, armed: true)
+        )
+        let grouped = FolderEditing.group(layout: preview, draggedAppID: "b", targetID: folder.id)
+        XCTAssertEqual(grouped.folder(folder.id)?.appIDs, ["a", "b"])
+        XCTAssertEqual(grouped.folder(folder.id)?.name, "Work")
+        let stayed = FolderEditing.dissolveSingleAppFolder(layout: grouped, folderID: folder.id)
+        XCTAssertNil(stayed.revealedAppID)
+        XCTAssertEqual(stayed.layout.folder(folder.id)?.appIDs, ["a", "b"])
+
+        var drag = HeldDrag()
+        drag.pickInsideFolder(appID: "b", folderID: folder.id, index: 1, origin: origin)
+        drag.markExtracted()
+        drag.beginInsertion(folderID: folder.id, index: 0)
+        XCTAssertEqual(drag.sourceFolderID, folder.id)
+        XCTAssertEqual(drag.complete(), .insert(appID: "b", folderID: folder.id, index: 0))
+        let inserted = FolderEditing.insertApp(layout: origin, appID: "b", folderID: folder.id, at: 0)
+        XCTAssertEqual(inserted.folder(folder.id)?.name, "Work")
+        XCTAssertEqual(inserted.folder(folder.id)?.appIDs, ["b", "a"])
+        XCTAssertEqual(inserted.pages[0].map(\.id), [folder.id, "c"])
+
+        var left = HeldDrag()
+        left.pickInsideFolder(appID: "b", folderID: folder.id, index: 1, origin: origin)
+        left.markExtracted()
+        left.beginInsertion(folderID: folder.id, index: 0)
+        left.leaveInsertion()
+        let source = left.sourceFolderID
+        XCTAssertEqual(left.complete(), .reorder)
+        let dissolved = FolderEditing.dissolveSingleAppFolder(layout: preview, folderID: source ?? "")
+        XCTAssertEqual(dissolved.revealedAppID, "a")
+        XCTAssertEqual(dissolved.layout.pages[0][0], .app("a"))
+    }
+
+    func testEscapeDuringADragOutRestoresTheFolder() {
+        let folder = AppFolder(id: "folder.work", name: "Work", appIDs: ["a", "b"])
+        let origin = Layout(
+            pages: [[.folder(folder.id), .app("c")]],
+            folders: [folder],
+            metrics: twoByTwo
+        )
+        var drag = HeldDrag()
+        drag.pickInsideFolder(appID: "b", folderID: folder.id, index: 1, origin: origin)
+        drag.markExtracted()
+        guard case .cancelDrag(let cancellation) = OverlayCommanding.command(
+            keyCode: SearchKeyRouting.escapeKeyCode,
+            characters: "",
+            modifiers: [],
+            isSearching: false,
+            folderIsOpen: true,
+            columns: 2,
+            drag: &drag
+        ) else {
+            return XCTFail("dragging an app out did not cancel")
+        }
+        XCTAssertEqual(cancellation.origin, origin)
+        XCTAssertEqual(drag.complete(), .none)
+        XCTAssertNil(drag.sourceFolderID)
+        XCTAssertNil(FolderEditing.dissolveSingleAppFolder(layout: cancellation.origin, folderID: folder.id).revealedAppID)
+        XCTAssertEqual(
+            OverlayCommanding.command(
+                keyCode: SearchKeyRouting.escapeKeyCode,
+                characters: "",
+                modifiers: [],
+                isSearching: false,
+                folderIsOpen: true,
+                columns: 2,
+                drag: &drag
+            ),
+            .key(.closeFolder)
+        )
+    }
+
+    func testALargerFolderAndASavedOneAppFolderStay() {
+        let folder = AppFolder(id: "folder.work", name: "Work", appIDs: ["a", "b", "c"])
+        let origin = Layout(pages: [[.folder(folder.id), .app("d")]], folders: [folder], metrics: twoByTwo)
+        let preview = FolderEditing.moveAppOut(layout: origin, appID: "c", toPage: 0, toSlot: 2)
+        let stayed = FolderEditing.dissolveSingleAppFolder(layout: preview, folderID: folder.id)
+        XCTAssertNil(stayed.revealedAppID)
+        XCTAssertEqual(stayed.layout, preview)
+        XCTAssertEqual(stayed.layout.folder(folder.id)?.appIDs, ["a", "b"])
+        XCTAssertEqual(stayed.layout.folder(folder.id)?.name, "Work")
+
+        let solo = AppFolder(id: "folder.solo", name: "Solo", appIDs: ["z"])
+        let saved = Layout(pages: [[.folder(solo.id), .app("c")]], folders: [solo], metrics: twoByTwo)
+        XCTAssertEqual(LayoutEditor.repair(saved), saved)
+        let merged = LayoutEditor.merge(
+            existing: saved,
+            discovered: [
+                AppRecord(bundleIdentifier: "z", bundlePath: "/Applications/Z.app", displayName: "Z"),
+                AppRecord(bundleIdentifier: "c", bundlePath: "/Applications/C.app", displayName: "C")
+            ]
+        )
+        XCTAssertEqual(merged.folders, [solo])
+        XCTAssertEqual(merged.pages, saved.pages)
+
+        let only = AppFolder(id: "folder.only", name: "Only", appIDs: ["a"])
+        let lone = Layout(pages: [[.folder(only.id), .app("b")]], folders: [only], metrics: twoByTwo)
+        let emptied = FolderEditing.moveAppOut(layout: lone, appID: "a", toPage: 0, toSlot: 0)
+        XCTAssertNil(emptied.folder(only.id))
+        XCTAssertNil(FolderEditing.dissolveSingleAppFolder(layout: emptied, folderID: only.id).revealedAppID)
+        var gate = DragEscapeGate()
+        XCTAssertEqual(
+            gate.handle(
+                keyCode: SearchKeyRouting.escapeKeyCode,
+                modifiers: [],
+                dragIsActive: false,
+                folderIsOpen: emptied.folder(only.id) != nil,
+                isSearching: false,
+                pointerIsDown: false
+            ),
+            .dismissGrid
+        )
+    }
 }

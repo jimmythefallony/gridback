@@ -71,7 +71,7 @@ public struct GridReorderSession: Equatable, Sendable {
         self.edgeLatch = nil
     }
 
-    /// Puts the other icons back where the drag began. Used while a folder drop is armed.
+    /// Puts the preview back to the layout where this drag began.
     public mutating func restoreOriginal() {
         preview = original
         page = startPage

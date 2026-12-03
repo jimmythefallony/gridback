@@ -3,6 +3,7 @@
 ## Unreleased
 
 - GridBack now runs with Apple's Hardened Runtime, an extra layer of system protection.
+- A folder left with only one app now turns back into a single app, like Launchpad.
 
 ## v0.4.0 (2026-11-29)
 

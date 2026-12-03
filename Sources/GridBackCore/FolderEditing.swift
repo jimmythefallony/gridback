@@ -298,6 +298,9 @@ public struct HeldDrag: Equatable, Sendable {
 
     public private(set) var phase: Phase = .idle
     public private(set) var suppressCommit = false
+    /// The folder an app was pulled out of. Kept until the drag commits or
+    /// escapes, including a hover that opens the folder and then leaves it.
+    public private(set) var sourceFolderID: String?
     private var origin: Layout?
 
     public init() {}
@@ -317,12 +320,14 @@ public struct HeldDrag: Equatable, Sendable {
 
     public mutating func beginGrid(appID: String, origin: Layout) {
         suppressCommit = false
+        sourceFolderID = nil
         self.origin = origin
         phase = .grid(appID: appID)
     }
 
     public mutating func pickInsideFolder(appID: String, folderID: String, index: Int, origin: Layout) {
         suppressCommit = false
+        sourceFolderID = nil
         self.origin = origin
         phase = .insideFolder(appID: appID, folderID: folderID, index: index)
     }
@@ -335,6 +340,7 @@ public struct HeldDrag: Equatable, Sendable {
     public mutating func markExtracted() {
         guard case .insideFolder(let appID, let folderID, _) = phase else { return }
         phase = .extracted(appID: appID, folderID: folderID)
+        sourceFolderID = folderID
     }
 
     public mutating func beginInsertion(folderID: String, index: Int) {
@@ -379,6 +385,7 @@ public struct HeldDrag: Equatable, Sendable {
         }
         phase = .idle
         suppressCommit = true
+        sourceFolderID = nil
         self.origin = nil
         return Cancellation(origin: origin, closeTransientFolder: closeTransientFolder)
     }
@@ -403,6 +410,7 @@ public struct HeldDrag: Equatable, Sendable {
         }
         phase = .idle
         origin = nil
+        sourceFolderID = nil
         return outcome
     }
 }
@@ -559,6 +567,18 @@ public struct FolderDropFlight: Equatable, Sendable {
     }
 }
 
+/// A folder that held one app, replaced by that app.
+public struct FolderDissolve: Equatable, Sendable {
+    public var layout: Layout
+    /// The app now in the folder's slot. Nil when the folder was left as it was.
+    public var revealedAppID: String?
+
+    public init(layout: Layout, revealedAppID: String? = nil) {
+        self.layout = layout
+        self.revealedAppID = revealedAppID
+    }
+}
+
 public enum FolderEditing {
     /// The folder id that `group` created, if this change made a new folder rather than adding to one.
     public static func createdFolderID(before: Layout, after: Layout) -> String? {
@@ -650,6 +670,8 @@ public enum FolderEditing {
     }
 
     /// Takes an app out of its folder and inserts it on a page. An emptied folder is removed.
+    /// A folder that still holds an app stays here, even when only one app is left.
+    /// That folder turns back into an app only when the grid drop commits.
     public static func moveAppOut(layout: Layout, appID: String, toPage: Int, toSlot: Int) -> Layout {
         var folders = layout.folders
         var removed = false
@@ -677,6 +699,25 @@ public enum FolderEditing {
         let slot = min(max(0, toSlot), pages[destination].count)
         pages[destination].insert(.app(appID), at: slot)
         return LayoutEditor.repair(Layout(pages: pages, folders: folders, metrics: layout.metrics))
+    }
+
+    /// Replaces `folderID` with its only app, in that folder's grid slot.
+    /// A folder with any other number of apps is left unchanged.
+    public static func dissolveSingleAppFolder(layout: Layout, folderID: String) -> FolderDissolve {
+        guard let folder = layout.folder(folderID),
+              folder.appIDs.count == 1,
+              let appID = folder.appIDs.first,
+              !appID.isEmpty,
+              let path = layout.indexPath(of: folderID),
+              layout.pages[path.page][path.slot] == .folder(folderID) else {
+            return FolderDissolve(layout: layout)
+        }
+        var pages = layout.pages
+        pages[path.page][path.slot] = .app(appID)
+        var folders = layout.folders
+        folders.removeAll { $0.id == folderID }
+        let updated = Layout(pages: pages, folders: folders, metrics: layout.metrics)
+        return FolderDissolve(layout: updated, revealedAppID: appID)
     }
 
     public static func rename(layout: Layout, folderID: String, name: String) -> Layout {

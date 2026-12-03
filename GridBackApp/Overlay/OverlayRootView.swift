@@ -1204,15 +1204,47 @@ struct OverlayRootView: View {
             abandonDragVisuals()
             return
         }
-        _ = model.completeHeldDrag()
+        let sourceFolderID = model.heldDrag.sourceFolderID
+        let armedFolderDrop = armedTarget
+        let outcome = model.completeHeldDrag()
         dragSettled = true
         pointerHandoff.stop()
-        if let reorder {
-            model.commitReorder(reorder.preview, page: reorder.page)
+        switch outcome {
+        case .insert(let appID, let folderID, let index):
+            model.commitFolderInsert(appID: appID, folderID: folderID, index: index)
+        case .moveInFolder(let appID, let folderID, let index):
+            model.commitFolderReorder(appID: appID, folderID: folderID, index: index)
+        case .reorder:
+            guard let reorder else { break }
+            if let armedFolderDrop, commitArmedDrop(reorder: reorder, targetID: armedFolderDrop) {
+                break
+            }
+            let reveal = FolderEditing.dissolveSingleAppFolder(
+                layout: reorder.preview,
+                folderID: sourceFolderID ?? ""
+            )
+            model.commitReorder(reveal.layout, page: reorder.page, focusAppID: reveal.revealedAppID)
+        case .none:
+            break
         }
         reorder = nil
         clearFolderDrag()
         armClock.stop()
+    }
+
+    /// A half-second hold on an icon combines with it. Anything shorter is a grid move.
+    private func commitArmedDrop(reorder: GridReorderSession, targetID: String) -> Bool {
+        let grouped = FolderEditing.group(
+            layout: reorder.preview,
+            draggedAppID: reorder.appID,
+            targetID: targetID
+        )
+        guard grouped != reorder.preview else { return false }
+        model.commitReorder(grouped, page: reorder.page)
+        if let created = FolderEditing.createdFolderID(before: reorder.preview, after: grouped) {
+            model.openFolder(created)
+        }
+        return true
     }
 
     private func clearFolderDrag() {
