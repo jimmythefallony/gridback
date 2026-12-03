@@ -116,7 +116,9 @@ public struct LaunchGridLayout: Equatable, Sendable {
         guard localX >= 0, localX < gridWidth else { return nil }
         let row = min(max(Int(localY / rowStride), 0), rows - 1)
         let gap = Int((localX / columnStride).rounded())
-        let clampedGap = min(max(gap, 0), columns)
+        // The right half of the last column rounds to `columns`, which is the
+        // first slot of the next row. Keep that point on this row's last icon.
+        let clampedGap = min(max(gap, 0), columns - 1)
         return min(max(row * columns + clampedGap, 0), max(itemCount, 0))
     }
 
@@ -131,6 +133,16 @@ public struct LaunchGridLayout: Equatable, Sendable {
         return dx * dx + dy * dy <= radius * radius
     }
 
+    /// The icon artwork, not the label under it. `slot` must sit on this grid.
+    public func iconPictureFrame(slot: Int) -> IconPictureFrame? {
+        guard slot >= 0, columns > 0, rows > 0, slot < columns * rows else { return nil }
+        return IconPictureFrame(
+            centerX: originX + columnCenter(slot),
+            centerY: originY + rowCenter(slot) - (labelHeight + iconLabelGap) / 2,
+            side: iconSide
+        )
+    }
+
     public func columnCenter(_ slot: Int) -> Double {
         let column = slot % columns
         return (Double(column) + 0.5) * columnStride
@@ -139,6 +151,25 @@ public struct LaunchGridLayout: Equatable, Sendable {
     public func rowCenter(_ slot: Int) -> Double {
         let row = slot / columns
         return (Double(row) + 0.5) * rowStride
+    }
+}
+
+/// The square picture of one icon, in overlay coordinates.
+public struct IconPictureFrame: Equatable, Sendable {
+    public var centerX: Double
+    public var centerY: Double
+    public var side: Double
+
+    public init(centerX: Double, centerY: Double, side: Double) {
+        self.centerX = centerX
+        self.centerY = centerY
+        self.side = side
+    }
+
+    /// `outset` grows the square on every side. The edge counts as inside.
+    public func contains(_ x: Double, _ y: Double, outset: Double) -> Bool {
+        let half = side / 2 + outset
+        return abs(x - centerX) <= half && abs(y - centerY) <= half
     }
 }
 

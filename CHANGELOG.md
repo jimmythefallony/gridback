@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Making a folder is easier: icons stop sliding away and a folder shape shows when it's ready to drop.
 - GridBack now runs with Apple's Hardened Runtime, an extra layer of system protection.
 - A folder left with only one app now turns back into a single app, like Launchpad.
 

@@ -9,7 +9,8 @@ struct AppGridView: View {
     var items: [GridBackCore.GridItem]
     var hiddenID: String?
     var hiddenFolderID: String?
-    var armedID: String?
+    var dropTargetID: String?
+    var dropPhase: FolderDropPhase?
     var blockLaunch: Bool
     var neighborSlide: FolderNeighborSlide = .easeInOut(GridReorderMotion.displacedDuration)
     var displayFolders: [AppFolder]? = nil
@@ -62,9 +63,17 @@ struct AppGridView: View {
         }
     }
 
+    private var dropHalo: Bool {
+        FolderPlate.showsHalo(ink: ink, backdropIsPicture: model.backdropIsPicture)
+    }
+
+    private func phase(for id: String) -> FolderDropPhase? {
+        guard id == dropTargetID else { return nil }
+        return dropPhase
+    }
+
     @ViewBuilder
     private func tile(_ item: GridBackCore.GridItem, slot: Int) -> some View {
-        let armed = item.id == armedID
         switch item {
         case .app(let id):
             AppIconButton(
@@ -72,18 +81,12 @@ struct AppGridView: View {
                 image: model.iconImages[id],
                 isPressed: model.pressedID == id,
                 iconSide: layout.iconSide,
-                labelWidth: max(layout.hitWidth - 12, layout.iconSide)
+                labelWidth: max(layout.hitWidth - 12, layout.iconSide),
+                dropPhase: phase(for: id),
+                dropHalo: dropHalo
             ) {
                 guard !blockLaunch else { return }
                 model.launch(id: id)
-            }
-            .overlay {
-                if armed {
-                    RoundedRectangle(cornerRadius: 22, style: .continuous)
-                        .strokeBorder(ink.dropRing.color, lineWidth: 3)
-                        .frame(width: layout.iconSide + 14, height: layout.iconSide + 14)
-                        .offset(y: -(layout.labelHeight + layout.iconLabelGap) / 2)
-                }
             }
             .accessibilityFocused($voiceOverAppID, equals: id)
         case .folder(let id):
@@ -93,8 +96,10 @@ struct AppGridView: View {
                 icons: (folder?.appIDs ?? []).filter { $0 != suppressedAppID }.prefix(9).map { model.iconImages[$0] },
                 iconSide: layout.iconSide,
                 labelWidth: max(layout.hitWidth - 12, layout.iconSide),
-                armed: armed,
-                isPressed: model.pressedID == id
+                armed: false,
+                isPressed: model.pressedID == id,
+                dropPhase: phase(for: id),
+                dropHalo: dropHalo
             ) {
                 guard !blockLaunch else { return }
                 model.openFolder(id)
@@ -110,6 +115,8 @@ struct FolderTile: View {
     var labelWidth: CGFloat
     var armed: Bool
     var isPressed = false
+    var dropPhase: FolderDropPhase? = nil
+    var dropHalo = false
     let action: () -> Void
     @Environment(\.ink) private var ink
 
@@ -117,6 +124,9 @@ struct FolderTile: View {
         VStack(spacing: 3) {
             folderIcon
                 .frame(width: iconSide, height: iconSide)
+                .background {
+                    FolderDropPlateView(phase: dropPhase, iconSide: iconSide, showHalo: dropHalo)
+                }
             Text(name)
                 .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(ink.label.color)
@@ -163,6 +173,73 @@ struct FolderTile: View {
             } else {
                 Color.clear
             }
+        }
+        .frame(width: side, height: side)
+    }
+}
+
+/// A folder tile behind the icon being aimed at. It does not take hits or move the label.
+struct FolderDropPlateView: View {
+    var phase: FolderDropPhase?
+    var iconSide: CGFloat
+    var showHalo: Bool
+    @Environment(\.ink) private var ink
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorSchemeContrast) private var contrast
+    @State private var shown: FolderDropPhase = .touching
+
+    private var increaseContrast: Bool { contrast == .increased }
+
+    var body: some View {
+        let visible = phase != nil
+        ZStack {
+            if reduceMotion {
+                plate(.touching)
+                    .opacity(phase == .touching ? 1 : 0)
+                plate(.ready)
+                    .opacity(phase == .ready ? 1 : 0)
+            } else {
+                plate(phase ?? shown)
+            }
+        }
+        .opacity(visible ? 1 : 0)
+        .animation(plateAnimation(visible: visible), value: phase)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+        .onChange(of: phase) { _, newPhase in
+            if let newPhase {
+                shown = newPhase
+            }
+        }
+    }
+
+    private func plateAnimation(visible: Bool) -> Animation {
+        if reduceMotion {
+            return .easeOut(duration: FolderPlate.reduceMotionDuration)
+        }
+        return .easeOut(duration: visible ? FolderPlate.appearDuration : FolderPlate.dismissDuration)
+    }
+
+    private func plate(_ phase: FolderDropPhase) -> some View {
+        let metrics = FolderPlate.metrics(phase: phase, increaseContrast: increaseContrast)
+        let side = iconSide * CGFloat(metrics.scale)
+        let radius = side * CGFloat(metrics.cornerFactor)
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        let line = CGFloat(metrics.strokeWidth)
+        return ZStack {
+            if showHalo {
+                shape
+                    .stroke(
+                        Color.black.opacity(FolderPlate.haloOpacity),
+                        lineWidth: line + CGFloat(FolderPlate.haloExtraWidth)
+                    )
+                    .blur(radius: CGFloat(FolderPlate.haloBlur))
+            }
+            shape.fill(ink.folderDropFill(phase: phase, increaseContrast: increaseContrast).color)
+            shape.strokeBorder(
+                ink.folderDropStroke(phase: phase, increaseContrast: increaseContrast).color,
+                lineWidth: line
+            )
         }
         .frame(width: side, height: side)
     }

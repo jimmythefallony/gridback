@@ -72,6 +72,13 @@ struct SettingsView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
 
+            Divider()
+
+            Toggle(String(localized: "Trackpad feedback when making folders"), isOn: Binding(
+                get: { model.folderDropHaptic },
+                set: { model.setFolderDropHaptic($0) }
+            ))
+
             if model.folderAccessReady {
                 Divider()
 

@@ -35,7 +35,27 @@ public enum DragArbitration {
 }
 
 public enum FolderDrop {
+    /// How long the pointer must rest on an icon before letting go makes a folder.
     public static let dwell: Double = 0.5
+    /// Hidden tuning values. Anything else, including a missing value, stays on `dwell`.
+    public static let dwellChoices: [Double] = [0.4, 0.5, 0.6]
+    /// Process environment key for `dwellChoices`. Not a user setting.
+    public static let dwellEnvironmentKey = "GRIDBACK_FOLDER_DWELL"
+    /// Leaving an icon and coming back inside this window keeps the time already counted.
+    public static let reentryGrace: Double = 0.18
+    /// A gap between icons must last this long before neighbours slide.
+    public static let neighbourPause: Double = 0.15
+    /// The icon picture grows by this many points before a folder hold can begin.
+    public static let enterOutset: Double = 8
+    /// Once begun, the hold continues until the pointer is this far outside the enter square.
+    public static let exitMargin: Double = 20
+
+    /// `0.4`, `0.5`, and `0.6` are accepted. Every other string stays on `dwell`.
+    public static func dwell(environmentValue: String?) -> Double {
+        guard let environmentValue, let value = Double(environmentValue) else { return dwell }
+        guard dwellChoices.contains(where: { abs($0 - value) < 0.000_001 }) else { return dwell }
+        return value
+    }
 
     public static func decision(
         draggedIsFolder: Bool,

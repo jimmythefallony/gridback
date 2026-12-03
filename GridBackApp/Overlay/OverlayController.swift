@@ -659,7 +659,7 @@ final class OverlayController: NSObject {
             transaction.disablesAnimations = true
         }
         withTransaction(transaction) {
-            model.setInk(ink)
+            model.setInk(ink, picture: job.url != nil || job.aerialAssetID != nil)
         }
         panel.apply(ink: ink)
         backdrop.apply(ink: ink)
