@@ -58,6 +58,10 @@ final class GridBackModel: ObservableObject {
     @Published private(set) var screenReserve = ScreenReserve.none
     /// Foreground ink for the open grid. The overlay sets this with the backdrop.
     @Published private(set) var ink: Ink = .light
+    /// True when the backdrop is a photo or an Aerial frame, rather than a flat fill.
+    @Published private(set) var backdropIsPicture = false
+    /// Trackpad tick when a folder drop becomes ready. On until a saved layout turns it off.
+    @Published private(set) var folderDropHaptic = true
     /// The Settings line for the current wallpaper folder. The view only reads this.
     @Published private(set) var folderAccessStatus: FolderAccessStatus = .notNeeded
     @Published private(set) var folderAccessPlace: WallpaperPathPlace?
@@ -113,6 +117,7 @@ final class GridBackModel: ObservableObject {
                 granted: state.grantedLocations,
                 denied: state.deniedLocations
             )
+            folderDropHaptic = state.folderDropHaptic
             hasSavedLayout = true
         case .missing:
             layout = Layout(pages: [], metrics: .classic)
@@ -300,9 +305,16 @@ final class GridBackModel: ObservableObject {
     }
 
     /// The overlay calls this in the same turn it shows the backdrop. Nothing else writes the ink.
-    func setInk(_ ink: Ink) {
-        guard ink != self.ink else { return }
+    func setInk(_ ink: Ink, picture: Bool) {
+        guard ink != self.ink || picture != backdropIsPicture else { return }
         self.ink = ink
+        backdropIsPicture = picture
+    }
+
+    func setFolderDropHaptic(_ enabled: Bool) {
+        guard enabled != folderDropHaptic else { return }
+        folderDropHaptic = enabled
+        save()
     }
 
     func start() {
@@ -823,7 +835,8 @@ final class GridBackModel: ObservableObject {
             shortcut: shortcut,
             askedLocations: explainer.askedList,
             grantedLocations: explainer.grantedList,
-            deniedLocations: explainer.deniedList
+            deniedLocations: explainer.deniedList,
+            folderDropHaptic: folderDropHaptic
         )
         do {
             try store.save(state)

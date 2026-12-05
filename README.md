@@ -37,12 +37,12 @@ These were checked on a real Mac running macOS 27, built with Xcode 27.2.
 - A grid icon sits in the menu bar. Click it for **Open GridBack**, **Settings…**, and **Quit GridBack**.
 - To quit, press Command-Q twice, or choose **Quit GridBack** from the menu-bar icon.
 - The shortcut is **Control-Option-G**. It works while another app is in front. The same shortcut closes the grid. You can change it in Settings.
-- Settings has **Start GridBack at login**. It is off until you turn it on. When you log in, GridBack stays in the menu bar and does not open the grid.
+- Settings has **Start GridBack at login**. It is off until you turn it on. When you log in, GridBack stays in the menu bar and does not open the grid. Settings also has **Trackpad feedback when making folders**. It is on until you turn it off.
 - Type to search for an app. Search also finds an app that is inside a folder, and clicking the result opens that app. Command-A, C, V, X and Z work in the search field.
 - Escape clears the search. If a folder is open, the next Escape closes the folder. One more Escape closes the grid.
 - Click an app to open it.
 - Drag apps to rearrange them. The new order is still there after you quit and open GridBack again. Press Escape during a drag and the icon slides back to where it was.
-- Drag an app onto another app and rest there briefly. GridBack makes a folder with those two apps and opens it. Resting on a folder that already exists adds the app to it.
+- Drag an app onto another app and rest there briefly. A folder shape shows behind that icon when the drop is ready. Letting go then makes a folder and opens it. Resting on a folder that already exists adds the app to it.
 - Hold an app on an existing folder for about a second. The folder opens while you are still holding the app. Move into the folder and let go in a gap to place it there. Let go outside the folder and the app stays on the grid.
 - Open a folder and drag an app out. The icon stays under the pointer, the folder closes, and you can drop the app in a gap on the grid.
 - Inside an open folder you can drag apps into a new order. Click an empty part of the screen to close the folder. That click does not open the app or folder underneath. The folder grows out of its tile when it opens, and it shrinks back into that tile when it closes. The rest of the grid fades out and back in place. If Reduce Motion is on, the folder opens and closes without that movement.
@@ -65,7 +65,6 @@ The pinch gesture on the trackpad is not in this version. You also cannot drag a
 
 - Wallpapers your account isn't allowed to read show a plain fallback that follows Light/Dark mode.
 - Wallpapers stored in Desktop, Documents, Downloads, or on a removable disk show a plain fallback that follows Light/Dark mode until you continue and macOS allows that folder. If macOS has already refused it, the plain fallback stays. Photos libraries, network disks, internal disks, and system wallpapers stay on the plain fallback. An iCloud Drive wallpaper is used only when the file is already on this Mac.
-- Dragging along the edge of a row can slide the icon you are aiming at before a folder has time to form.
 
 The app is ad-hoc signed and not notarized. macOS will warn you the first time you open a downloaded copy. That is expected. See below.
 

@@ -35,7 +35,27 @@ public enum DragArbitration {
 }
 
 public enum FolderDrop {
+    /// How long the pointer must rest on an icon before letting go makes a folder.
     public static let dwell: Double = 0.5
+    /// Hidden tuning values. Anything else, including a missing value, stays on `dwell`.
+    public static let dwellChoices: [Double] = [0.4, 0.5, 0.6]
+    /// Process environment key for `dwellChoices`. Not a user setting.
+    public static let dwellEnvironmentKey = "GRIDBACK_FOLDER_DWELL"
+    /// Leaving an icon and coming back inside this window keeps the time already counted.
+    public static let reentryGrace: Double = 0.18
+    /// A gap between icons must last this long before neighbours slide.
+    public static let neighbourPause: Double = 0.15
+    /// The icon picture grows by this many points before a folder hold can begin.
+    public static let enterOutset: Double = 8
+    /// Once begun, the hold continues until the pointer is this far outside the enter square.
+    public static let exitMargin: Double = 20
+
+    /// `0.4`, `0.5`, and `0.6` are accepted. Every other string stays on `dwell`.
+    public static func dwell(environmentValue: String?) -> Double {
+        guard let environmentValue, let value = Double(environmentValue) else { return dwell }
+        guard dwellChoices.contains(where: { abs($0 - value) < 0.000_001 }) else { return dwell }
+        return value
+    }
 
     public static func decision(
         draggedIsFolder: Bool,
@@ -625,6 +645,49 @@ public enum FolderEditing {
         let at = min(max(0, index), ids.count)
         ids.insert(appID, at: at)
         return ids
+    }
+
+    /// Icons drawn inside an open folder.
+    ///
+    /// While a floating picture of `floatingAppID` is on screen, that app is left
+    /// out of this list so it is not also drawn in the folder grid. After the
+    /// picture is gone, the saved order (including a just-committed drop) is used.
+    /// Each id appears once.
+    public static func openFolderRows(
+        savedAppIDs: [String],
+        pendingAppID: String?,
+        pendingIndex: Int?,
+        floatingAppID: String?
+    ) -> [String] {
+        var ids = savedAppIDs
+        if let pendingAppID, let pendingIndex {
+            ids = previewOrder(existing: ids, appID: pendingAppID, index: pendingIndex)
+        }
+        if let floatingAppID {
+            ids.removeAll { $0 == floatingAppID }
+        }
+        var seen = Set<String>()
+        return ids.filter { seen.insert($0).inserted }
+    }
+
+    /// Every picture of an app while a folder is open, including the one under the finger.
+    /// The floating picture replaces the folder-grid picture. It does not add a second one.
+    public static func visibleCopies(
+        savedAppIDs: [String],
+        pendingAppID: String?,
+        pendingIndex: Int?,
+        floatingAppID: String?
+    ) -> [String] {
+        var copies = openFolderRows(
+            savedAppIDs: savedAppIDs,
+            pendingAppID: pendingAppID,
+            pendingIndex: pendingIndex,
+            floatingAppID: floatingAppID
+        )
+        if let floatingAppID {
+            copies.append(floatingAppID)
+        }
+        return copies
     }
 
     /// Moves `appID` to `index` inside a folder it already belongs to.

@@ -10,6 +10,8 @@ struct AppIconButton: View {
     var acceptsPointerClick = false
     var iconSide: CGFloat = 96
     var labelWidth: CGFloat = 128
+    var dropPhase: FolderDropPhase? = nil
+    var dropHalo = false
     let action: () -> Void
 
     @Environment(\.ink) private var ink
@@ -19,6 +21,9 @@ struct AppIconButton: View {
             icon
                 .frame(width: iconSide, height: iconSide)
                 .scaleEffect(isPressed ? 1.06 : 1)
+                .background {
+                    FolderDropPlateView(phase: dropPhase, iconSide: iconSide, showHalo: dropHalo)
+                }
             Text(title)
                 .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(ink.label.color)

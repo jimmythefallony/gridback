@@ -98,6 +98,14 @@ public enum Ink: Equatable, Sendable {
         return swatch.opacity(0)
     }
 
+    public func folderDropFill(phase: FolderDropPhase, increaseContrast: Bool) -> InkColor {
+        swatch.opacity(FolderPlate.metrics(phase: phase, increaseContrast: increaseContrast).fillOpacity)
+    }
+
+    public func folderDropStroke(phase: FolderDropPhase, increaseContrast: Bool) -> InkColor {
+        swatch.opacity(FolderPlate.metrics(phase: phase, increaseContrast: increaseContrast).strokeOpacity)
+    }
+
     public func folderFill(armed: Bool) -> InkColor {
         swatch.opacity(armed ? 0.28 : 0.16)
     }

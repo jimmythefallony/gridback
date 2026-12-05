@@ -1,3 +1,4 @@
+import AppKit
 import GridBackCore
 import SwiftUI
 
@@ -13,10 +14,10 @@ struct OverlayRootView: View {
     @State private var settleGeneration = 0
     @State private var settleTarget: Int?
     @State private var swipe = PageDragTracker()
-    @State private var hoverTarget: String?
-    @State private var hoverStarted: TimeInterval?
     @State private var armedTarget: String?
-    @State private var highlightTarget: String?
+    @State private var dropTarget: String?
+    @State private var dropPhase: FolderDropPhase?
+    @State private var folderMake = FolderMakeWatch()
     @State private var dragLayout: LaunchGridLayout?
     @StateObject private var armClock = ArmClock()
     @StateObject private var pointerHandoff = PointerHandoff()
@@ -35,6 +36,7 @@ struct OverlayRootView: View {
     @State private var showingInsertionGap = false
     @State private var holdOpenSuspended = false
     @State private var holdDismiss = false
+    @State private var folderClosePulse = 0
     @State private var dropScale: CGFloat = 1
     @State private var dropOpacity: Double = 1
     @State private var absorbingIntoFolder = false
@@ -133,7 +135,7 @@ struct OverlayRootView: View {
                         restCenterX: chrome.contentCenterX,
                         reduceMotion: reduceMotion,
                         collapse: folderHandoff,
-                        holdDismiss: holdDismiss,
+                        closePulse: folderClosePulse,
                         passesDragThrough: !folderClickGate.outsideClickClosesFolder,
                         suppressLaunch: blockLaunch,
                         returningHome: returningHome,
@@ -144,7 +146,7 @@ struct OverlayRootView: View {
                     )
                 }
 
-                if reorder != nil || folderDragID != nil || returningHome || absorbingIntoFolder {
+                if showsFloatingDragTile {
                     draggedTile((reorder?.appID ?? folderDragID) ?? "", iconSide: chrome.iconSide)
                         .id("held-icon")
                         .shadow(color: .black.opacity(0.35), radius: 12, y: 6)
@@ -245,6 +247,7 @@ struct OverlayRootView: View {
             }
             .onChange(of: model.folderCloseRequest) { _, _ in
                 holdDismiss = true
+                folderClosePulse += 1
                 guard !reduceMotion else {
                     gridChromeVisible = true
                     return
@@ -284,7 +287,8 @@ struct OverlayRootView: View {
                     items: pages[index],
                     hiddenID: gridHeldID,
                     hiddenFolderID: model.openFolderID,
-                    armedID: highlightTarget,
+                    dropTargetID: dropTarget,
+                    dropPhase: dropPhase,
                     blockLaunch: blockLaunch,
                     neighborSlide: FolderNeighborSlide.forDrag(
                         reduceMotion: reduceMotion,
@@ -381,9 +385,25 @@ struct OverlayRootView: View {
         return reorder?.appID
     }
 
+    /// The picture under the finger. Hidden once the drag has been let go, so a
+    /// folder drop cannot leave that picture sitting on the icon now in the folder.
+    private var showsFloatingDragTile: Bool {
+        guard !dragSettled else { return false }
+        return reorder != nil || folderDragID != nil || returningHome || absorbingIntoFolder
+    }
+
+    private var floatingDragAppID: String? {
+        guard showsFloatingDragTile else { return nil }
+        let id = reorder?.appID ?? folderDragID
+        return id?.isEmpty == false ? id : nil
+    }
+
     private var folderHeldID: String? {
         if let dragReturn, dragReturn.homeHidden {
             return dragReturn.heldID
+        }
+        if let floatingDragAppID {
+            return floatingDragAppID
         }
         return folderDragID
     }
@@ -516,10 +536,7 @@ struct OverlayRootView: View {
                 layout: model.layout,
                 page: model.currentPage
             )
-            hoverTarget = nil
-            hoverStarted = nil
-            armedTarget = nil
-            highlightTarget = nil
+            clearDropSignal()
             blockLaunch = true
             armClock.start()
             dragSettled = false
@@ -682,15 +699,47 @@ struct OverlayRootView: View {
         }
     }
 
-    private func clearArmedDrag() {
-        hoverTarget = nil
-        hoverStarted = nil
+    private func clearDropSignal() {
+        dropTarget = nil
+        dropPhase = nil
         armedTarget = nil
-        highlightTarget = nil
+        folderMake.reset()
+    }
+
+    private func clearArmedDrag() {
+        clearDropSignal()
         holdOpen.reset()
         DispatchQueue.main.async {
             blockLaunch = false
         }
+    }
+
+    private func draggedPicture(at point: CGPoint, layout: LaunchGridLayout) -> (x: Double, y: Double) {
+        DraggedIconPoint.pictureCenter(
+            pointerX: Double(point.x),
+            pointerY: Double(point.y),
+            labelHeight: layout.labelHeight,
+            labelGap: layout.iconLabelGap,
+            scale: Double(dropScale)
+        )
+    }
+
+    /// An existing folder still opens after a one-second hold, including on its label.
+    private func folderOpenTarget(
+        draggedIsFolder: Bool,
+        atEdge: Bool,
+        picture: (x: Double, y: Double),
+        items: [GridBackCore.GridItem],
+        layout: LaunchGridLayout
+    ) -> String? {
+        guard !draggedIsFolder, !atEdge else { return nil }
+        if let dropTarget, model.layout.folder(dropTarget) != nil {
+            return dropTarget
+        }
+        guard let slot = layout.hitSlot(x: picture.x, y: picture.y),
+              items.indices.contains(slot),
+              case .folder(let id) = items[slot] else { return nil }
+        return id
     }
 
     private func updateReorder(at point: CGPoint, layout: LaunchGridLayout) {
@@ -702,55 +751,54 @@ struct OverlayRootView: View {
             leading: model.screenReserve.left,
             trailing: model.screenReserve.right
         )
-        let slot = edge == nil ? layout.hitSlot(x: Double(point.x), y: Double(point.y)) : nil
         let pageItems = session.preview.pages.indices.contains(session.page) ? session.preview.pages[session.page] : []
-        let occupant = slot.flatMap { slot -> String? in
-            guard pageItems.indices.contains(slot) else { return nil }
-            let id = pageItems[slot].id
-            return id == session.appID ? nil : id
-        }
+        let draggedIsFolder = model.layout.folder(session.appID) != nil
         let now = Date().timeIntervalSinceReferenceDate
-        if occupant != hoverTarget {
-            hoverTarget = occupant
-            hoverStarted = occupant == nil ? nil : now
-        }
-        let dwell = hoverStarted.map { now - $0 } ?? 0
-        let overCenter = slot.map { layout.isOverIconCenter(x: Double(point.x), y: Double(point.y), slot: $0) } ?? false
+        let picture = draggedPicture(at: point, layout: layout)
         if edge != nil {
-            highlightTarget = nil
-            armedTarget = nil
-            hoverTarget = nil
-            hoverStarted = nil
+            clearDropSignal()
             session.hover(slot: nil, edge: edge)
         } else {
-            switch DragArbitration.resolve(
+            let sample = folderMake.sample(
+                now: now,
+                x: picture.x,
+                y: picture.y,
                 draggedID: session.appID,
-                draggedIsFolder: model.layout.folder(session.appID) != nil,
+                draggedIsFolder: draggedIsFolder,
                 items: pageItems,
-                slot: slot,
-                overIconCenter: overCenter,
-                dwellSeconds: dwell
-            ) {
-            case .hold(let targetID, let armed):
-                highlightTarget = targetID
-                armedTarget = armed ? targetID : nil
-            case .reorder:
-                highlightTarget = nil
-                armedTarget = nil
-                let reorderSlot = slot ?? layout.insertionSlot(
-                    x: Double(point.x),
-                    y: Double(point.y),
-                    itemCount: pageItems.count
+                layout: layout,
+                hapticsEnabled: model.folderDropHaptic,
+                dwellSeconds: FolderDrop.dwell(
+                    environmentValue: ProcessInfo.processInfo.environment[FolderDrop.dwellEnvironmentKey]
                 )
-                session.hover(slot: reorderSlot, edge: nil)
+            )
+            if sample.fireHaptic {
+                FolderDropFeedback.play()
+            }
+            switch sample.action {
+            case .holdTarget(let targetID, let phase):
+                dropTarget = targetID
+                dropPhase = phase
+                armedTarget = phase == .ready ? targetID : nil
+            case .keep:
+                dropTarget = nil
+                dropPhase = nil
+                armedTarget = nil
+            case .reorder(let slot):
+                dropTarget = nil
+                dropPhase = nil
+                armedTarget = nil
+                session.hover(slot: slot, edge: nil)
             }
         }
         if !holdOpenSuspended {
-            let draggedIsFolder = model.layout.folder(session.appID) != nil
-            let openTarget: String? = {
-                guard !draggedIsFolder, edge == nil, let occupant, model.layout.folder(occupant) != nil else { return nil }
-                return occupant
-            }()
+            let openTarget = folderOpenTarget(
+                draggedIsFolder: draggedIsFolder,
+                atEdge: edge != nil,
+                picture: picture,
+                items: pageItems,
+                layout: layout
+            )
             let decision = holdOpen.sample(now: now, targetID: openTarget, targetIsExistingFolder: openTarget != nil)
             if case .open(let folderID) = decision, insertingIntoFolder == nil {
                 session.restoreOriginal()
@@ -759,10 +807,7 @@ struct OverlayRootView: View {
                 insertIndex = 0
                 showingInsertionGap = false
                 insertionAnchor = tileAnchor(folderID, layout: layout)
-                hoverTarget = nil
-                hoverStarted = nil
-                armedTarget = nil
-                highlightTarget = nil
+                clearDropSignal()
                 holdDismiss = false
                 model.beginHeldInsertion(folderID: folderID, index: 0)
                 model.openFolder(folderID)
@@ -816,12 +861,10 @@ struct OverlayRootView: View {
         showingInsertionGap = false
         model.leaveHeldInsertion()
         holdOpen.reset()
-        hoverTarget = nil
-        hoverStarted = nil
-        armedTarget = nil
-        highlightTarget = nil
+        clearDropSignal()
         holdOpenSuspended = true
         holdDismiss = true
+        folderClosePulse += 1
         if var session = reorder {
             session.restoreOriginal()
             reorder = session
@@ -831,13 +874,21 @@ struct OverlayRootView: View {
     }
 
     private func arrangedFolderIDs(_ folder: AppFolder) -> [String] {
-        if showingInsertionGap, insertingIntoFolder == folder.id, let appID = reorder?.appID {
-            return FolderEditing.previewOrder(existing: folder.appIDs, appID: appID, index: insertIndex)
-        }
-        if !folderHandoff, let appID = folderDragID, folder.id == model.openFolderID, folder.appIDs.contains(appID) {
-            return FolderEditing.previewOrder(existing: folder.appIDs, appID: appID, index: insertIndex)
-        }
-        return folder.appIDs
+        let pending: (appID: String, index: Int)? = {
+            if showingInsertionGap, insertingIntoFolder == folder.id, let appID = reorder?.appID {
+                return (appID, insertIndex)
+            }
+            if !folderHandoff, let appID = folderDragID, folder.id == model.openFolderID, folder.appIDs.contains(appID) {
+                return (appID, insertIndex)
+            }
+            return nil
+        }()
+        return FolderEditing.openFolderRows(
+            savedAppIDs: folder.appIDs,
+            pendingAppID: pending?.appID,
+            pendingIndex: pending?.index,
+            floatingAppID: floatingDragAppID
+        )
     }
 
     private func pointerIsInsideFolderContent(_ point: CGPoint) -> Bool {
@@ -1056,6 +1107,8 @@ struct OverlayRootView: View {
         let slot = layout.insertionSlot(x: Double(point.x), y: Double(point.y), itemCount: count) ?? count
         let extracted = FolderEditing.moveAppOut(layout: model.layout, appID: id, toPage: page, toSlot: slot)
         folderHandoff = true
+        clearDropSignal()
+        armClock.start()
         model.noteHeldExtracted()
         reorder = GridReorderSession(appID: id, layout: extracted, page: page)
         updateReorder(at: point, layout: layout)
@@ -1068,8 +1121,12 @@ struct OverlayRootView: View {
         closedDropToken += 1
         pendingClosedDrop = nil
         absorbingIntoFolder = false
-        reorder = nil
-        folderDragID = nil
+        var snap = Transaction()
+        snap.disablesAnimations = true
+        withTransaction(snap) {
+            reorder = nil
+            folderDragID = nil
+        }
         folderHandoff = false
         dragSettled = true
         resetDropAppearance()
@@ -1156,23 +1213,33 @@ struct OverlayRootView: View {
     }
 
     private func settleReleasedIcon(_ session: GridReorderSession?, layout: LaunchGridLayout) {
-        let home = session.flatMap { session -> CGPoint? in
-            let previewPath = session.preview.indexPath(of: session.appID)
-            let originalPath = session.original.indexPath(of: session.appID)
-            guard let previewPath, let originalPath, previewPath == originalPath else {
-                return nil
+        let appID = session?.appID
+        let insideFolder = appID.map { id in
+            model.layout.folders.contains { $0.appIDs.contains(id) }
+        } ?? false
+        let matchesOrigin: Bool = {
+            guard let session else { return false }
+            guard let previewPath = session.preview.indexPath(of: session.appID),
+                  let originalPath = session.original.indexPath(of: session.appID) else {
+                return false
             }
-            return folderTileCenter(
-                session.appID,
-                layout: layout,
-                overlaySize: CGSize(width: layout.pageWidth, height: layout.gridHeight)
-            )
-        }
-        guard let home, !reduceMotion else {
+            return previewPath.page == originalPath.page && previewPath.slot == originalPath.slot
+        }()
+        guard FolderDropSettle.keepFloatingIcon(
+            appIsInsideFolder: insideFolder,
+            previewMatchesOrigin: matchesOrigin,
+            reduceMotion: reduceMotion
+        ), let session else {
             reorder = nil
             folderDragID = nil
+            returningHome = false
             return
         }
+        let home = folderTileCenter(
+            session.appID,
+            layout: layout,
+            overlaySize: CGSize(width: layout.pageWidth, height: layout.gridHeight)
+        )
         returningHome = true
         withAnimation(.easeInOut(duration: GridReorderMotion.displacedDuration)) {
             finger = home
@@ -1454,6 +1521,12 @@ private final class PointerHandoff: ObservableObject {
     }
 }
 
+private enum FolderDropFeedback {
+    static func play() {
+        NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
+    }
+}
+
 private final class ArmClock: ObservableObject {
     @Published private(set) var tick = 0
     private var timer: Timer?
@@ -1482,7 +1555,7 @@ private struct FolderCover: View {
     var restCenterX: CGFloat
     var reduceMotion: Bool
     var collapse: Bool
-    var holdDismiss: Bool
+    var closePulse: Int = 0
     var passesDragThrough: Bool
     var suppressLaunch: Bool
     var returningHome: Bool
@@ -1495,6 +1568,7 @@ private struct FolderCover: View {
     @State private var revealed = false
     @State private var titleShown = false
     @State private var closing = false
+    @State private var seenClosePulse: Int?
     @FocusState private var nameFocused: Bool
 
     var body: some View {
@@ -1536,10 +1610,15 @@ private struct FolderCover: View {
         .onChange(of: collapse) { _, shouldCollapse in
             if shouldCollapse { beginClose() }
         }
-        .onChange(of: holdDismiss) { _, dismiss in
-            if dismiss { beginClose() }
+        .onChange(of: closePulse) { _, pulse in
+            guard let seenClosePulse, pulse != seenClosePulse else {
+                seenClosePulse = pulse
+                return
+            }
+            beginClose()
         }
         .onAppear {
+            seenClosePulse = closePulse
             name = folder.name
             guard !closing else { return }
             if reduceMotion {
@@ -1666,7 +1745,10 @@ private struct FolderCover: View {
     }
 
     private func beginClose() {
-        guard !closing else { return }
+        if closing {
+            model.closeFolder()
+            return
+        }
         closing = true
         if reduceMotion {
             gridChromeVisible = true

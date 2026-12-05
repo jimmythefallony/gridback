@@ -9,6 +9,8 @@ public struct PersistedState: Codable, Equatable, Sendable {
     public static let grantedLocationsKey = "grantedLocations"
     /// Saved name of the places macOS has already refused.
     public static let deniedLocationsKey = "deniedLocations"
+    /// Saved name of the trackpad tick played when a folder drop becomes ready.
+    public static let folderDropHapticKey = "folderDropHaptic"
 
     public var version: Int
     public var layout: Layout
@@ -16,6 +18,8 @@ public struct PersistedState: Codable, Equatable, Sendable {
     public var askedLocations: [WallpaperPathPlace]
     public var grantedLocations: [WallpaperPathPlace]
     public var deniedLocations: [WallpaperPathPlace]
+    /// On unless a saved layout turned it off. Missing from older files, so those stay on.
+    public var folderDropHaptic: Bool
 
     public init(
         version: Int = PersistedState.currentVersion,
@@ -23,7 +27,8 @@ public struct PersistedState: Codable, Equatable, Sendable {
         shortcut: ShortcutChord,
         askedLocations: [WallpaperPathPlace] = [],
         grantedLocations: [WallpaperPathPlace] = [],
-        deniedLocations: [WallpaperPathPlace] = []
+        deniedLocations: [WallpaperPathPlace] = [],
+        folderDropHaptic: Bool = true
     ) {
         self.version = version
         self.layout = layout
@@ -31,6 +36,7 @@ public struct PersistedState: Codable, Equatable, Sendable {
         self.askedLocations = askedLocations
         self.grantedLocations = grantedLocations
         self.deniedLocations = deniedLocations
+        self.folderDropHaptic = folderDropHaptic
     }
 
     public func repaired() -> PersistedState {
@@ -42,7 +48,8 @@ public struct PersistedState: Codable, Equatable, Sendable {
             shortcut: shortcut,
             askedLocations: asked,
             grantedLocations: FolderAccessRules.persisted(grantedLocations).filter { allowed.contains($0) },
-            deniedLocations: FolderAccessRules.persisted(deniedLocations)
+            deniedLocations: FolderAccessRules.persisted(deniedLocations),
+            folderDropHaptic: folderDropHaptic
         )
     }
 
@@ -53,6 +60,7 @@ public struct PersistedState: Codable, Equatable, Sendable {
         case askedLocations
         case grantedLocations
         case deniedLocations
+        case folderDropHaptic
     }
 
     public init(from decoder: Decoder) throws {
@@ -63,6 +71,7 @@ public struct PersistedState: Codable, Equatable, Sendable {
         askedLocations = try Self.readPlaces(container, key: .askedLocations)
         grantedLocations = try Self.readPlaces(container, key: .grantedLocations)
         deniedLocations = try Self.readPlaces(container, key: .deniedLocations)
+        folderDropHaptic = try container.decodeIfPresent(Bool.self, forKey: .folderDropHaptic) ?? true
     }
 
     /// A missing list, a null, or a value that is not a place name is ignored.
@@ -106,6 +115,7 @@ public struct PersistedState: Codable, Equatable, Sendable {
         try container.encode(askedLocations, forKey: .askedLocations)
         try container.encode(grantedLocations, forKey: .grantedLocations)
         try container.encode(deniedLocations, forKey: .deniedLocations)
+        try container.encode(folderDropHaptic, forKey: .folderDropHaptic)
     }
 }
 
