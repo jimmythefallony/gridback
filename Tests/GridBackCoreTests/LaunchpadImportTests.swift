@@ -447,10 +447,25 @@ final class LaunchpadImportTests: XCTestCase {
         let json = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: store.stateURL)) as? [String: Any])
         XCTAssertEqual(json[PersistedState.launchpadImportAskedKey] as? Bool, true)
         XCTAssertFalse(LaunchpadImportPrompt.shouldOffer(stateFileExists: true, appsImported: 4))
+        XCTAssertEqual(LaunchpadImportPrompt.firstRunTitle, "GridBack found your old Launchpad layout")
         XCTAssertEqual(
-            LaunchpadImportPrompt.message(pages: 2, folders: 1, apps: 5),
-            "Found your old Launchpad layout: 2 pages, 1 folders, 5 apps still installed."
+            LaunchpadImportPrompt.firstRunDetail(pages: 1, folders: 1, apps: 1),
+            "1 page, 1 folder, 1 app still installed. Bring it into GridBack?"
         )
+        XCTAssertEqual(
+            LaunchpadImportPrompt.firstRunDetail(pages: 2, folders: 1, apps: 5),
+            "2 pages, 1 folder, 5 apps still installed. Bring it into GridBack?"
+        )
+        XCTAssertEqual(LaunchpadImportPrompt.settingsTitle, "GridBack will replace your current layout")
+        XCTAssertEqual(
+            LaunchpadImportPrompt.settingsDetail(pages: 2, folders: 1, apps: 5),
+            "2 pages, 1 folder, 5 apps still installed. A backup of the current layout is saved first."
+        )
+    }
+
+    func testAModalAlertRequiresTheCarbonHotkeyToBeRegisteredAgain() {
+        XCTAssertEqual(ModalAlertHotkey.registration(afterModalAlert: false), .keep)
+        XCTAssertEqual(ModalAlertHotkey.registration(afterModalAlert: true), .reregister)
     }
 
     func testBackupCopiesStateBesideTheOriginal() throws {

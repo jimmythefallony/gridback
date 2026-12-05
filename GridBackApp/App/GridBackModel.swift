@@ -858,17 +858,16 @@ final class GridBackModel: ObservableObject {
             return .fresh
         }
         let alert = launchpadAlert(
-            message: LaunchpadImportPrompt.message(
+            message: LaunchpadImportPrompt.firstRunTitle,
+            informative: LaunchpadImportPrompt.firstRunDetail(
                 pages: plan.pages,
                 folders: plan.folders,
                 apps: plan.appsImported
             ),
-            informative: nil,
             confirm: String(localized: "Import"),
             alternate: String(localized: "Start fresh")
         )
-        NSApp.activate()
-        if alert.runModal() == .alertFirstButtonReturn {
+        if present(alert) == .alertFirstButtonReturn {
             return .imported(plan)
         }
         return .freshAfterChoice
@@ -888,31 +887,32 @@ final class GridBackModel: ObservableObject {
         guard persistEnabled else { return }
         let installed = Array(appsByID.values)
         let metrics = layout.metrics.clamped
-        let availability = LaunchpadImport.availability(
-            at: LaunchpadDatabaseLocation.defaultDatabaseURL(),
-            installed: installed,
-            metrics: metrics
-        )
-        launchpadImportAvailability = availability
-        guard availability == .ready else { return }
+        guard let databaseURL = LaunchpadDatabaseLocation.defaultDatabaseURL(),
+              let plan = LaunchpadImport.plan(at: databaseURL, installed: installed, metrics: metrics),
+              plan.appsImported > 0 else {
+            launchpadImportAvailability = LaunchpadImport.availability(
+                at: LaunchpadDatabaseLocation.defaultDatabaseURL(),
+                installed: installed,
+                metrics: metrics
+            )
+            return
+        }
+        launchpadImportAvailability = .ready
         let alert = launchpadAlert(
-            message: String(localized: "Import your old Launchpad layout?"),
-            informative: String(localized: "This replaces the current layout. A backup of the current layout is saved first."),
+            message: LaunchpadImportPrompt.settingsTitle,
+            informative: LaunchpadImportPrompt.settingsDetail(
+                pages: plan.pages,
+                folders: plan.folders,
+                apps: plan.appsImported
+            ),
             confirm: String(localized: "Import"),
             alternate: String(localized: "Cancel")
         )
-        NSApp.activate()
-        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        guard present(alert) == .alertFirstButtonReturn else { return }
         do {
             _ = try store.backupStateFile()
         } catch {
             persistenceWarning = String(localized: "Couldn't save a backup of the current layout.")
-            return
-        }
-        guard let databaseURL = LaunchpadDatabaseLocation.defaultDatabaseURL(),
-              let plan = LaunchpadImport.plan(at: databaseURL, installed: installed, metrics: metrics),
-              plan.appsImported > 0 else {
-            launchpadImportAvailability = .blocked(.noDatabase)
             return
         }
         launchpadImportAsked = true
@@ -942,6 +942,16 @@ final class GridBackModel: ObservableObject {
         }
         alert.window.level = .floating
         return alert
+    }
+
+    /// Shows the alert, then registers the shortcut again. Either button, including Cancel, ends the modal run loop.
+    private func present(_ alert: NSAlert) -> NSApplication.ModalResponse {
+        NSApp.activate()
+        let response = alert.runModal()
+        if ModalAlertHotkey.registration(afterModalAlert: true) == .reregister {
+            register(shortcut)
+        }
+        return response
     }
 
     private func refreshIcons(_ records: [AppRecord]) {

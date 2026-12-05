@@ -2,12 +2,27 @@ import Foundation
 
 /// Whether the first-launch question should appear. A saved `state.json` means it never does.
 public enum LaunchpadImportPrompt {
+    public static let firstRunTitle = "GridBack found your old Launchpad layout"
+    public static let settingsTitle = "GridBack will replace your current layout"
+
     public static func shouldOffer(stateFileExists: Bool, appsImported: Int) -> Bool {
         !stateFileExists && appsImported > 0
     }
 
-    public static func message(pages: Int, folders: Int, apps: Int) -> String {
-        "Found your old Launchpad layout: \(pages) pages, \(folders) folders, \(apps) apps still installed."
+    public static func firstRunDetail(pages: Int, folders: Int, apps: Int) -> String {
+        "\(counts(pages: pages, folders: folders, apps: apps)) still installed. Bring it into GridBack?"
+    }
+
+    public static func settingsDetail(pages: Int, folders: Int, apps: Int) -> String {
+        "\(counts(pages: pages, folders: folders, apps: apps)) still installed. A backup of the current layout is saved first."
+    }
+
+    public static func counts(pages: Int, folders: Int, apps: Int) -> String {
+        "\(phrase(pages, singular: "page", plural: "pages")), \(phrase(folders, singular: "folder", plural: "folders")), \(phrase(apps, singular: "app", plural: "apps"))"
+    }
+
+    private static func phrase(_ count: Int, singular: String, plural: String) -> String {
+        "\(count) \(count == 1 ? singular : plural)"
     }
 }
 
