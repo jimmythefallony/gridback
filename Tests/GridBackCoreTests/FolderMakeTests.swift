@@ -237,6 +237,93 @@ final class FolderMakeTests: XCTestCase {
         XCTAssertEqual(session.preview.orderedIDs, original.orderedIDs)
     }
 
+    func testTheRowEndIconCanStillBecomeAFolderAfterNeighboursReflow() {
+        let layout = grid()
+        let columns = layout.columns
+        let ids = (0..<(columns * 2)).map { "a\($0)" }
+        let items = ids.map { GridItem.app($0) }
+        let original = Layout(pages: [ids], metrics: GridMetrics(columns: columns, rows: layout.rows))
+        var session = GridReorderSession(appID: "a2", layout: original, page: 0)
+        var watch = FolderMakeWatch()
+
+        // Lift an icon out of the first row and rest in a gap on the next row.
+        // The row closes up, and another icon slides into the far-right slot.
+        let secondRow = try! XCTUnwrap(layout.iconPictureFrame(slot: columns))
+        let neighbour = try! XCTUnwrap(layout.iconPictureFrame(slot: columns + 1))
+        let gapX = (secondRow.centerX + neighbour.centerX) / 2
+        let gapY = secondRow.centerY
+        XCTAssertNil(layout.hitSlot(x: gapX, y: gapY))
+        let waiting = sample(&watch, now: 0, x: gapX, y: gapY, draggedID: "a2", items: items)
+        XCTAssertEqual(waiting.action, .keep)
+        let reflow = sample(&watch, now: 0.2, x: gapX, y: gapY, draggedID: "a2", items: items)
+        apply(reflow.action, to: &session)
+
+        let endSlot = columns - 1
+        let endID = session.preview.pages[0][endSlot].id
+        let leftID = session.preview.pages[0][0].id
+        XCTAssertNotEqual(endID, "a2")
+        XCTAssertNotEqual(endID, "a\(endSlot)", "Expected the far-right slot to be a different icon after the row closed up")
+        let frame = try! XCTUnwrap(layout.iconPictureFrame(slot: endSlot))
+        let page = session.preview.pages[0]
+
+        let leftFrame = try! XCTUnwrap(layout.iconPictureFrame(slot: 0))
+        let leftGapX = (leftFrame.centerX + layout.iconPictureFrame(slot: 1)!.centerX) / 2
+        let leftApproach = sample(
+            &watch,
+            now: 0.21,
+            x: leftGapX,
+            y: leftFrame.centerY,
+            draggedID: "a2",
+            items: page
+        )
+        apply(leftApproach.action, to: &session)
+        XCTAssertEqual(session.preview.pages[0][0].id, leftID)
+        let leftAim = sample(
+            &watch,
+            now: 0.22,
+            x: leftFrame.centerX,
+            y: leftFrame.centerY,
+            draggedID: "a2",
+            items: session.preview.pages[0]
+        )
+        XCTAssertEqual(leftAim.action, .holdTarget(id: leftID, phase: .touching))
+
+        // Approaching through the gap beside that icon must not push it off the row.
+        let approachX = (layout.iconPictureFrame(slot: endSlot - 1)!.centerX + frame.centerX) / 2
+        let approach = sample(
+            &watch,
+            now: 0.30,
+            x: approachX,
+            y: frame.centerY,
+            draggedID: "a2",
+            items: session.preview.pages[0]
+        )
+        apply(approach.action, to: &session)
+        XCTAssertEqual(session.preview.pages[0][endSlot].id, endID)
+
+        let aimed = sample(
+            &watch,
+            now: 0.32,
+            x: frame.centerX,
+            y: frame.centerY,
+            draggedID: "a2",
+            items: session.preview.pages[0]
+        )
+        XCTAssertEqual(aimed.action, .holdTarget(id: endID, phase: .touching))
+        apply(aimed.action, to: &session)
+        XCTAssertEqual(session.preview.pages[0][endSlot].id, endID)
+
+        let ready = sample(
+            &watch,
+            now: 0.32 + FolderDrop.dwell,
+            x: frame.centerX,
+            y: frame.centerY,
+            draggedID: "a2",
+            items: session.preview.pages[0]
+        )
+        XCTAssertEqual(ready.action, .holdTarget(id: endID, phase: .ready))
+    }
+
     func testInsertionAtTheEndOfARowStaysOnThatRow() {
         let layout = grid()
         let row = 0
@@ -292,6 +379,40 @@ final class FolderMakeTests: XCTestCase {
         XCTAssertTrue(FolderPlate.showsHalo(ink: .light, backdropIsPicture: true))
         XCTAssertTrue(FolderPlate.showsHalo(ink: .dark, backdropIsPicture: false))
         XCTAssertFalse(FolderPlate.showsHalo(ink: .light, backdropIsPicture: false))
+    }
+
+    func testAnOutsideClickClosesAnOpenFolderAfterTheDragIsLetGo() {
+        XCTAssertTrue(FolderOutsideClick.closesFolder(folderIsOpen: true, dragStillHeld: false))
+        XCTAssertFalse(FolderOutsideClick.closesFolder(folderIsOpen: true, dragStillHeld: true))
+        XCTAssertFalse(FolderOutsideClick.closesFolder(folderIsOpen: false, dragStillHeld: false))
+    }
+
+    func testAFolderDropDoesNotKeepASecondFloatingPicture() {
+        XCTAssertFalse(FolderDropSettle.keepFloatingIcon(
+            appIsInsideFolder: true,
+            previewMatchesOrigin: true,
+            reduceMotion: false
+        ))
+        XCTAssertFalse(FolderDropSettle.keepFloatingIcon(
+            appIsInsideFolder: true,
+            previewMatchesOrigin: true,
+            reduceMotion: true
+        ))
+        XCTAssertFalse(FolderDropSettle.keepFloatingIcon(
+            appIsInsideFolder: false,
+            previewMatchesOrigin: true,
+            reduceMotion: true
+        ))
+        XCTAssertTrue(FolderDropSettle.keepFloatingIcon(
+            appIsInsideFolder: false,
+            previewMatchesOrigin: true,
+            reduceMotion: false
+        ))
+        XCTAssertFalse(FolderDropSettle.keepFloatingIcon(
+            appIsInsideFolder: false,
+            previewMatchesOrigin: false,
+            reduceMotion: false
+        ))
     }
 
     func testDraggedPictureCenterSitsAboveThePointer() {

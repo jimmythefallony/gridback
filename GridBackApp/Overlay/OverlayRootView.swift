@@ -36,6 +36,7 @@ struct OverlayRootView: View {
     @State private var showingInsertionGap = false
     @State private var holdOpenSuspended = false
     @State private var holdDismiss = false
+    @State private var folderClosePulse = 0
     @State private var dropScale: CGFloat = 1
     @State private var dropOpacity: Double = 1
     @State private var absorbingIntoFolder = false
@@ -134,7 +135,7 @@ struct OverlayRootView: View {
                         restCenterX: chrome.contentCenterX,
                         reduceMotion: reduceMotion,
                         collapse: folderHandoff,
-                        holdDismiss: holdDismiss,
+                        closePulse: folderClosePulse,
                         passesDragThrough: !folderClickGate.outsideClickClosesFolder,
                         suppressLaunch: blockLaunch,
                         returningHome: returningHome,
@@ -246,6 +247,7 @@ struct OverlayRootView: View {
             }
             .onChange(of: model.folderCloseRequest) { _, _ in
                 holdDismiss = true
+                folderClosePulse += 1
                 guard !reduceMotion else {
                     gridChromeVisible = true
                     return
@@ -846,6 +848,7 @@ struct OverlayRootView: View {
         clearDropSignal()
         holdOpenSuspended = true
         holdDismiss = true
+        folderClosePulse += 1
         if var session = reorder {
             session.restoreOriginal()
             reorder = session
@@ -1182,23 +1185,31 @@ struct OverlayRootView: View {
     }
 
     private func settleReleasedIcon(_ session: GridReorderSession?, layout: LaunchGridLayout) {
-        let home = session.flatMap { session -> CGPoint? in
+        let appID = session?.appID
+        let insideFolder = appID.map { id in
+            model.layout.folders.contains { $0.appIDs.contains(id) }
+        } ?? false
+        let matchesOrigin: Bool = {
+            guard let session else { return false }
             let previewPath = session.preview.indexPath(of: session.appID)
             let originalPath = session.original.indexPath(of: session.appID)
-            guard let previewPath, let originalPath, previewPath == originalPath else {
-                return nil
-            }
-            return folderTileCenter(
-                session.appID,
-                layout: layout,
-                overlaySize: CGSize(width: layout.pageWidth, height: layout.gridHeight)
-            )
-        }
-        guard let home, !reduceMotion else {
+            return previewPath != nil && previewPath == originalPath
+        }()
+        guard FolderDropSettle.keepFloatingIcon(
+            appIsInsideFolder: insideFolder,
+            previewMatchesOrigin: matchesOrigin,
+            reduceMotion: reduceMotion
+        ), let session else {
             reorder = nil
             folderDragID = nil
+            returningHome = false
             return
         }
+        let home = folderTileCenter(
+            session.appID,
+            layout: layout,
+            overlaySize: CGSize(width: layout.pageWidth, height: layout.gridHeight)
+        )
         returningHome = true
         withAnimation(.easeInOut(duration: GridReorderMotion.displacedDuration)) {
             finger = home
@@ -1514,7 +1525,7 @@ private struct FolderCover: View {
     var restCenterX: CGFloat
     var reduceMotion: Bool
     var collapse: Bool
-    var holdDismiss: Bool
+    var closePulse: Int = 0
     var passesDragThrough: Bool
     var suppressLaunch: Bool
     var returningHome: Bool
@@ -1527,6 +1538,7 @@ private struct FolderCover: View {
     @State private var revealed = false
     @State private var titleShown = false
     @State private var closing = false
+    @State private var seenClosePulse: Int?
     @FocusState private var nameFocused: Bool
 
     var body: some View {
@@ -1568,10 +1580,15 @@ private struct FolderCover: View {
         .onChange(of: collapse) { _, shouldCollapse in
             if shouldCollapse { beginClose() }
         }
-        .onChange(of: holdDismiss) { _, dismiss in
-            if dismiss { beginClose() }
+        .onChange(of: closePulse) { _, pulse in
+            guard let seenClosePulse, pulse != seenClosePulse else {
+                seenClosePulse = pulse
+                return
+            }
+            beginClose()
         }
         .onAppear {
+            seenClosePulse = closePulse
             name = folder.name
             guard !closing else { return }
             if reduceMotion {
@@ -1698,7 +1715,10 @@ private struct FolderCover: View {
     }
 
     private func beginClose() {
-        guard !closing else { return }
+        if closing {
+            model.closeFolder()
+            return
+        }
         closing = true
         if reduceMotion {
             gridChromeVisible = true

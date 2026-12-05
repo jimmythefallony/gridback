@@ -121,6 +121,29 @@ public enum FolderPlate {
 }
 
 /// Where the dragged icon's picture sits, relative to the pointer on the tile.
+/// Whether the floating picture should stay after the pointer goes up.
+/// A folder drop must not leave a second copy of the app on the open folder.
+/// A click on the wallpaper closes an open folder after the drag has been let go.
+/// A picture that is still fading out does not count as the drag still being held.
+public enum FolderOutsideClick {
+    public static func closesFolder(folderIsOpen: Bool, dragStillHeld: Bool) -> Bool {
+        folderIsOpen && !dragStillHeld
+    }
+}
+
+public enum FolderDropSettle {
+    public static func keepFloatingIcon(
+        appIsInsideFolder: Bool,
+        previewMatchesOrigin: Bool,
+        reduceMotion: Bool
+    ) -> Bool {
+        if reduceMotion || appIsInsideFolder {
+            return false
+        }
+        return previewMatchesOrigin
+    }
+}
+
 public enum DraggedIconPoint {
     public static func pictureCenter(
         pointerX: Double,
@@ -142,6 +165,9 @@ public struct FolderMakeWatch: Equatable, Sendable {
     private var segmentStart: TimeInterval?
     private var leftAt: TimeInterval?
     private var gapStart: TimeInterval?
+    /// The reorder slot the current gap would use. A new slot starts the pause again,
+    /// so a row that has already closed up is not shoved aside on the way to the next icon.
+    private var gapDestination: Int?
     private var readyID: String?
 
     public init() {}
@@ -162,7 +188,7 @@ public struct FolderMakeWatch: Equatable, Sendable {
         dwellSeconds: Double = FolderDrop.dwell
     ) -> FolderMakeResult {
         if let entered = enteredIcon(x: x, y: y, draggedID: draggedID, items: items, layout: layout) {
-            gapStart = nil
+            clearGap()
             if draggedIsFolder {
                 leaveZone(now: now)
                 return FolderMakeResult(action: .reorder(slot: entered.slot), fireHaptic: false)
@@ -172,7 +198,7 @@ public struct FolderMakeWatch: Equatable, Sendable {
         }
 
         if !draggedIsFolder, let latched = hysteresisTarget(x: x, y: y, draggedID: draggedID, items: items, layout: layout) {
-            gapStart = nil
+            clearGap()
             return holdResult(id: latched.id, now: now, dwellSeconds: dwellSeconds, hapticsEnabled: hapticsEnabled)
         }
 
@@ -183,27 +209,35 @@ public struct FolderMakeWatch: Equatable, Sendable {
         }
 
         if let occupant, occupant != draggedID, !draggedIsFolder {
-            gapStart = nil
+            clearGap()
             leaveZone(now: now)
             return FolderMakeResult(action: .keep, fireHaptic: false)
         }
 
         if let slot, occupant == draggedID || draggedIsFolder {
-            gapStart = nil
+            clearGap()
             leaveZone(now: now)
             return FolderMakeResult(action: .reorder(slot: slot), fireHaptic: false)
         }
 
         leaveZone(now: now)
-        if gapStart == nil {
+        let destination = slot ?? layout.insertionSlot(x: x, y: y, itemCount: items.count)
+        // Each new gap waits out the pause. A pause that already elapsed for a
+        // different slot must not fling the icon at the end of the row aside.
+        if gapStart == nil || gapDestination != destination {
             gapStart = now
+            gapDestination = destination
         }
         let elapsed = now - (gapStart ?? now)
         if elapsed < FolderDrop.neighbourPause {
             return FolderMakeResult(action: .keep, fireHaptic: false)
         }
-        let destination = slot ?? layout.insertionSlot(x: x, y: y, itemCount: items.count)
         return FolderMakeResult(action: .reorder(slot: destination), fireHaptic: false)
+    }
+
+    private mutating func clearGap() {
+        gapStart = nil
+        gapDestination = nil
     }
 
     private func enteredIcon(

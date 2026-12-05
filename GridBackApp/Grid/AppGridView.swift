@@ -23,12 +23,13 @@ struct AppGridView: View {
             Color.clear
                 .contentShape(Rectangle())
                 .onTapGesture {
-                    if hiddenID == nil {
-                        if model.openFolderID != nil {
-                            model.requestCloseFolder()
-                        } else {
-                            model.hideOverlay()
-                        }
+                    if FolderOutsideClick.closesFolder(
+                        folderIsOpen: model.openFolderID != nil,
+                        dragStillHeld: model.heldDrag.isActive
+                    ) {
+                        model.requestCloseFolder()
+                    } else if hiddenID == nil {
+                        model.hideOverlay()
                     }
                 }
             ForEach(Array(items.enumerated()), id: \.element.id) { slot, item in
