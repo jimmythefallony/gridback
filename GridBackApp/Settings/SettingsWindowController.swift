@@ -13,6 +13,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
     func show(model: GridBackModel, loginItem: LoginItemModel) {
         self.model = model
         loginItem.refresh()
+        model.refreshLaunchpadImportAvailability()
         if settingsWindow == nil {
             let hosting = NSHostingController(rootView: SettingsView(model: model, loginItem: loginItem))
             let window = NSWindow(contentViewController: hosting)
@@ -20,7 +21,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
             window.styleMask = [.titled, .closable]
             window.isReleasedWhenClosed = false
             window.delegate = self
-            window.setContentSize(NSSize(width: 460, height: 640))
+            window.setContentSize(NSSize(width: 460, height: 780))
             // A floating window would cover System Settings after the privacy link.
             window.level = .normal
             settingsWindow = window

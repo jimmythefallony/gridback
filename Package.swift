@@ -10,7 +10,16 @@ let package = Package(
         .library(name: "GridBackCore", targets: ["GridBackCore"])
     ],
     targets: [
-        .target(name: "GridBackCore"),
+        .target(
+            name: "CLaunchpadSQL",
+            linkerSettings: [
+                .linkedLibrary("sqlite3")
+            ]
+        ),
+        .target(
+            name: "GridBackCore",
+            dependencies: ["CLaunchpadSQL"]
+        ),
         .testTarget(
             name: "GridBackCoreTests",
             dependencies: ["GridBackCore"]
