@@ -1191,9 +1191,11 @@ struct OverlayRootView: View {
         } ?? false
         let matchesOrigin: Bool = {
             guard let session else { return false }
-            let previewPath = session.preview.indexPath(of: session.appID)
-            let originalPath = session.original.indexPath(of: session.appID)
-            return previewPath != nil && previewPath == originalPath
+            guard let previewPath = session.preview.indexPath(of: session.appID),
+                  let originalPath = session.original.indexPath(of: session.appID) else {
+                return false
+            }
+            return previewPath.page == originalPath.page && previewPath.slot == originalPath.slot
         }()
         guard FolderDropSettle.keepFloatingIcon(
             appIsInsideFolder: insideFolder,
