@@ -9,6 +9,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
     private var settingsWindow: NSWindow?
     /// Settings became key, or was shown again. The folder line refreshes from here, not from the view.
     var onNeedsRefresh: (() -> Void)?
+    private let log = Logger(subsystem: "com.jimmythefallony.GridBack", category: "settings")
 
     func show(model: GridBackModel, loginItem: LoginItemModel) {
         self.model = model
@@ -26,10 +27,24 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
             settingsWindow = window
         }
         NSApp.unhide(nil)
-        NSApp.activate()
+        // Cooperative activate() is sometimes declined for an accessory app, so
+        // this normal-level window would stay behind the frontmost app. The
+        // grid uses the same call.
+        NSApp.activate(ignoringOtherApps: true)
         settingsWindow?.center()
         settingsWindow?.makeKeyAndOrderFront(nil)
         onNeedsRefresh?()
+        logShowFront(pass: "now")
+        DispatchQueue.main.async { [weak self] in
+            self?.logShowFront(pass: "next")
+        }
+    }
+
+    /// Local only. Nothing here is sent off the Mac.
+    private func logShowFront(pass: String) {
+        let active = NSApp.isActive
+        let key = settingsWindow?.isKeyWindow == true
+        log.info("Settings front pass=\(pass, privacy: .public) appActive=\(active, privacy: .public) keyWindow=\(key, privacy: .public)")
     }
 
     var isVisible: Bool {
