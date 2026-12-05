@@ -647,6 +647,49 @@ public enum FolderEditing {
         return ids
     }
 
+    /// Icons drawn inside an open folder.
+    ///
+    /// While a floating picture of `floatingAppID` is on screen, that app is left
+    /// out of this list so it is not also drawn in the folder grid. After the
+    /// picture is gone, the saved order (including a just-committed drop) is used.
+    /// Each id appears once.
+    public static func openFolderRows(
+        savedAppIDs: [String],
+        pendingAppID: String?,
+        pendingIndex: Int?,
+        floatingAppID: String?
+    ) -> [String] {
+        var ids = savedAppIDs
+        if let pendingAppID, let pendingIndex {
+            ids = previewOrder(existing: ids, appID: pendingAppID, index: pendingIndex)
+        }
+        if let floatingAppID {
+            ids.removeAll { $0 == floatingAppID }
+        }
+        var seen = Set<String>()
+        return ids.filter { seen.insert($0).inserted }
+    }
+
+    /// Every picture of an app while a folder is open, including the one under the finger.
+    /// The floating picture replaces the folder-grid picture. It does not add a second one.
+    public static func visibleCopies(
+        savedAppIDs: [String],
+        pendingAppID: String?,
+        pendingIndex: Int?,
+        floatingAppID: String?
+    ) -> [String] {
+        var copies = openFolderRows(
+            savedAppIDs: savedAppIDs,
+            pendingAppID: pendingAppID,
+            pendingIndex: pendingIndex,
+            floatingAppID: floatingAppID
+        )
+        if let floatingAppID {
+            copies.append(floatingAppID)
+        }
+        return copies
+    }
+
     /// Moves `appID` to `index` inside a folder it already belongs to.
     /// Unknown ids, and an app that is not in that folder, leave the layout unchanged.
     public static func moveWithinFolder(layout: Layout, appID: String, folderID: String, to index: Int) -> Layout {

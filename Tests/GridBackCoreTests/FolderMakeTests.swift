@@ -381,6 +381,45 @@ final class FolderMakeTests: XCTestCase {
         XCTAssertFalse(FolderPlate.showsHalo(ink: .light, backdropIsPicture: false))
     }
 
+    func testSpringOpenDropIntoAFolderShowsTheAppOnce() {
+        let metrics = GridMetrics(columns: 7, rows: 5)
+        let layout = Layout(pages: [["notes", "mail", "photos"]], metrics: metrics)
+        let made = FolderEditing.group(layout: layout, draggedAppID: "mail", targetID: "notes")
+        let folder = try! XCTUnwrap(made.folders.first)
+        XCTAssertEqual(folder.appIDs, ["notes", "mail"])
+
+        let whileHolding = FolderEditing.visibleCopies(
+            savedAppIDs: folder.appIDs,
+            pendingAppID: "photos",
+            pendingIndex: 2,
+            floatingAppID: "photos"
+        )
+        XCTAssertEqual(whileHolding.filter { $0 == "photos" }.count, 1)
+        XCTAssertEqual(whileHolding.filter { $0 == "notes" }.count, 1)
+        XCTAssertEqual(whileHolding.filter { $0 == "mail" }.count, 1)
+
+        let dropped = FolderEditing.insertApp(layout: made, appID: "photos", folderID: folder.id, at: 2)
+        let saved = try! XCTUnwrap(dropped.folder(folder.id)).appIDs
+        XCTAssertEqual(saved.filter { $0 == "photos" }.count, 1)
+        XCTAssertFalse(dropped.orderedIDs.filter { $0 == "photos" }.count > 1)
+        let afterLettingGo = FolderEditing.visibleCopies(
+            savedAppIDs: saved,
+            pendingAppID: nil,
+            pendingIndex: nil,
+            floatingAppID: nil
+        )
+        XCTAssertEqual(afterLettingGo.filter { $0 == "photos" }.count, 1)
+        XCTAssertEqual(afterLettingGo, saved)
+
+        let again = FolderEditing.visibleCopies(
+            savedAppIDs: saved,
+            pendingAppID: "photos",
+            pendingIndex: 0,
+            floatingAppID: "photos"
+        )
+        XCTAssertEqual(again.filter { $0 == "photos" }.count, 1)
+    }
+
     func testAnOutsideClickClosesAnOpenFolderAfterTheDragIsLetGo() {
         XCTAssertTrue(FolderOutsideClick.closesFolder(folderIsOpen: true, dragStillHeld: false))
         XCTAssertFalse(FolderOutsideClick.closesFolder(folderIsOpen: true, dragStillHeld: true))

@@ -146,7 +146,7 @@ struct OverlayRootView: View {
                     )
                 }
 
-                if reorder != nil || folderDragID != nil || returningHome || absorbingIntoFolder {
+                if showsFloatingDragTile {
                     draggedTile((reorder?.appID ?? folderDragID) ?? "", iconSide: chrome.iconSide)
                         .id("held-icon")
                         .shadow(color: .black.opacity(0.35), radius: 12, y: 6)
@@ -385,9 +385,25 @@ struct OverlayRootView: View {
         return reorder?.appID
     }
 
+    /// The picture under the finger. Hidden once the drag has been let go, so a
+    /// folder drop cannot leave that picture sitting on the icon now in the folder.
+    private var showsFloatingDragTile: Bool {
+        guard !dragSettled else { return false }
+        return reorder != nil || folderDragID != nil || returningHome || absorbingIntoFolder
+    }
+
+    private var floatingDragAppID: String? {
+        guard showsFloatingDragTile else { return nil }
+        let id = reorder?.appID ?? folderDragID
+        return id?.isEmpty == false ? id : nil
+    }
+
     private var folderHeldID: String? {
         if let dragReturn, dragReturn.homeHidden {
             return dragReturn.heldID
+        }
+        if let floatingDragAppID {
+            return floatingDragAppID
         }
         return folderDragID
     }
@@ -858,13 +874,21 @@ struct OverlayRootView: View {
     }
 
     private func arrangedFolderIDs(_ folder: AppFolder) -> [String] {
-        if showingInsertionGap, insertingIntoFolder == folder.id, let appID = reorder?.appID {
-            return FolderEditing.previewOrder(existing: folder.appIDs, appID: appID, index: insertIndex)
-        }
-        if !folderHandoff, let appID = folderDragID, folder.id == model.openFolderID, folder.appIDs.contains(appID) {
-            return FolderEditing.previewOrder(existing: folder.appIDs, appID: appID, index: insertIndex)
-        }
-        return folder.appIDs
+        let pending: (appID: String, index: Int)? = {
+            if showingInsertionGap, insertingIntoFolder == folder.id, let appID = reorder?.appID {
+                return (appID, insertIndex)
+            }
+            if !folderHandoff, let appID = folderDragID, folder.id == model.openFolderID, folder.appIDs.contains(appID) {
+                return (appID, insertIndex)
+            }
+            return nil
+        }()
+        return FolderEditing.openFolderRows(
+            savedAppIDs: folder.appIDs,
+            pendingAppID: pending?.appID,
+            pendingIndex: pending?.index,
+            floatingAppID: floatingDragAppID
+        )
     }
 
     private func pointerIsInsideFolderContent(_ point: CGPoint) -> Bool {
@@ -1097,8 +1121,12 @@ struct OverlayRootView: View {
         closedDropToken += 1
         pendingClosedDrop = nil
         absorbingIntoFolder = false
-        reorder = nil
-        folderDragID = nil
+        var snap = Transaction()
+        snap.disablesAnimations = true
+        withTransaction(snap) {
+            reorder = nil
+            folderDragID = nil
+        }
         folderHandoff = false
         dragSettled = true
         resetDropAppearance()
