@@ -1043,7 +1043,17 @@ final class GridBackModel: ObservableObject {
     private static func supportDirectory() -> URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Library/Application Support")
-        return base.appendingPathComponent("GridBack", isDirectory: true)
+        let standard = base.appendingPathComponent("GridBack", isDirectory: true)
+        // Debug tests point state.json at a temporary folder. Release builds never read that variable.
+        #if DEBUG
+        return StateDirectory.resolve(
+            standard: standard,
+            environment: ProcessInfo.processInfo.environment,
+            allowsOverride: true
+        )
+        #else
+        return standard
+        #endif
     }
 
     private enum InitialLoad {

@@ -1,0 +1,29 @@
+import SwiftUI
+
+/// Names UI tests use to find controls. They are not shown on screen.
+enum InterfaceIdentifiers {
+    static let grid = "grid"
+    static let search = "search"
+    static let settings = "settings"
+    static let shortcut = "shortcut"
+
+    static func tile(bundleID: String) -> String {
+        "tile.\(bundleID)"
+    }
+
+    static func folder(_ id: String) -> String {
+        "folder.\(id)"
+    }
+}
+
+extension View {
+    /// Sets an identifier only when one was provided, so a tile without one stays as it was.
+    @ViewBuilder
+    func gridAccessibilityIdentifier(_ identifier: String?) -> some View {
+        if let identifier {
+            accessibilityIdentifier(identifier)
+        } else {
+            self
+        }
+    }
+}

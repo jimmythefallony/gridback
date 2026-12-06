@@ -87,6 +87,41 @@ final class PersistenceStoreTests: XCTestCase {
         XCTAssertEqual(loaded.layout.pages, [["b", "c", "d", "a"], ["e"]])
     }
 
+    func testStateDirectoryOverrideIsIgnoredUnlessAllowed() {
+        let standard = URL(fileURLWithPath: "standard-folder", isDirectory: true)
+        let key = StateDirectory.overrideEnvironmentKey
+        XCTAssertEqual(key, "GRIDBACK_STATE_DIRECTORY")
+
+        let ignored = StateDirectory.resolve(
+            standard: standard,
+            environment: [key: "other-folder"],
+            allowsOverride: false
+        )
+        XCTAssertEqual(ignored, standard)
+
+        let missing = StateDirectory.resolve(
+            standard: standard,
+            environment: [:],
+            allowsOverride: true
+        )
+        XCTAssertEqual(missing, standard)
+
+        let blank = StateDirectory.resolve(
+            standard: standard,
+            environment: [key: " \n\t "],
+            allowsOverride: true
+        )
+        XCTAssertEqual(blank, standard)
+
+        let redirected = StateDirectory.resolve(
+            standard: standard,
+            environment: [key: " other-folder "],
+            allowsOverride: true
+        )
+        XCTAssertEqual(redirected.lastPathComponent, "other-folder")
+        XCTAssertNotEqual(redirected, standard)
+    }
+
     func testDefaultShortcutIsControlOptionG() {
         XCTAssertEqual(ShortcutChord.default.displayString, "⌃⌥G")
         XCTAssertNil(ShortcutChord.default.rejection())

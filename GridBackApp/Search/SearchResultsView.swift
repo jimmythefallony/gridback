@@ -29,7 +29,8 @@ struct SearchResultsView: View {
                                 isSelected: index == model.selectedResultIndex,
                                 acceptsPointerClick: true,
                                 iconSide: layout.iconSide,
-                                labelWidth: layout.hitWidth - 12
+                                labelWidth: layout.hitWidth - 12,
+                                accessibilityID: InterfaceIdentifiers.tile(bundleID: record.bundleIdentifier ?? record.id)
                             ) {
                                 model.launch(id: record.id)
                             }
