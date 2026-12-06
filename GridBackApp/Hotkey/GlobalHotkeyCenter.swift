@@ -43,8 +43,6 @@ final class GlobalHotkeyCenter {
             log.info("InstallEventHandler ok on event dispatcher target")
         }
 
-        // A modal NSAlert leaves this registration silent. Callers register again
-        // after the alert returns. The handler installed above stays in place.
         unregisterHotKeyOnly()
         let identity = EventHotKeyID(signature: signature, id: hotKeyID)
         let status = RegisterEventHotKey(

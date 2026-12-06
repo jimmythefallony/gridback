@@ -944,14 +944,11 @@ final class GridBackModel: ObservableObject {
         return alert
     }
 
-    /// Shows the alert, then registers the shortcut again. Either button, including Cancel, ends the modal run loop.
+    /// Shows the alert on the Space the user is currently on.
     private func present(_ alert: NSAlert) -> NSApplication.ModalResponse {
         NSApp.activate()
-        let response = alert.runModal()
-        if ModalAlertHotkey.registration(afterModalAlert: true) == .reregister {
-            register(shortcut)
-        }
-        return response
+        alert.window.collectionBehavior.insert(.moveToActiveSpace)
+        return alert.runModal()
     }
 
     private func refreshIcons(_ records: [AppRecord]) {

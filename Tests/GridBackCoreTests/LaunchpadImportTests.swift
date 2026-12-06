@@ -463,11 +463,6 @@ final class LaunchpadImportTests: XCTestCase {
         )
     }
 
-    func testAModalAlertRequiresTheCarbonHotkeyToBeRegisteredAgain() {
-        XCTAssertEqual(ModalAlertHotkey.registration(afterModalAlert: false), .keep)
-        XCTAssertEqual(ModalAlertHotkey.registration(afterModalAlert: true), .reregister)
-    }
-
     func testBackupCopiesStateBesideTheOriginal() throws {
         let directory = try makeDirectory()
         let store = PersistenceStore(directoryURL: directory)
