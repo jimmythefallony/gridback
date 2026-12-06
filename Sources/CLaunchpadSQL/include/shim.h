@@ -1,0 +1,4 @@
+#ifndef GRIDBACK_LAUNCHPAD_SQLITE_SHIM
+#define GRIDBACK_LAUNCHPAD_SQLITE_SHIM
+#include <sqlite3.h>
+#endif

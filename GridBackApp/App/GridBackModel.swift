@@ -70,6 +70,8 @@ final class GridBackModel: ObservableObject {
     @Published private(set) var folderAccessReady = false
     /// True while Apple's folder prompt is waiting, so the Settings button is not pressed again.
     @Published private(set) var folderAccessBusy = false
+    /// Settings shows this for the old Launchpad layout. Unchecked until Settings asks.
+    @Published private(set) var launchpadImportAvailability: LaunchpadImportAvailability = .unchecked
 
     weak var delegate: GridBackUIDelegate?
 
@@ -85,6 +87,10 @@ final class GridBackModel: ObservableObject {
     private let log = Logger(subsystem: "com.jimmythefallony.GridBack", category: "app")
     private var hasSavedLayout = false
     private var persistEnabled = true
+    /// True when `state.json` was already on disk at launch, including a file that had to be set aside.
+    private var hadStateFile = false
+    /// Set when the first-launch question is answered, then written into `state.json`.
+    private var launchpadImportAsked = false
     private var didStart = false
     private var scanInFlight = false
     private var scanQueued = false
@@ -118,15 +124,19 @@ final class GridBackModel: ObservableObject {
                 denied: state.deniedLocations
             )
             folderDropHaptic = state.folderDropHaptic
+            launchpadImportAsked = state.launchpadImportAsked
             hasSavedLayout = true
+            hadStateFile = true
         case .missing:
             layout = Layout(pages: [], metrics: .classic)
             shortcut = .default
+            hadStateFile = false
         case .failed(let message, let allowSave):
             layout = Layout(pages: [], metrics: .classic)
             shortcut = .default
             persistenceWarning = message
             persistEnabled = allowSave
+            hadStateFile = true
         }
     }
 
@@ -782,23 +792,163 @@ final class GridBackModel: ObservableObject {
             seen.insert(id)
         }
         let byID = Dictionary(discovered.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        // The first layout is chosen here, before it is saved. A true first launch
+        // can offer the old Launchpad layout. A state.json that already exists cannot.
+        let choice = firstLayoutChoice(discovered: discovered)
         let updated: Layout
-        if hasSavedLayout {
+        switch choice {
+        case .saved:
             updated = LayoutEditor.merge(existing: layout, discovered: discovered)
-        } else {
+        case .fresh:
             updated = LayoutEditor.freshLayout(apps: discovered, metrics: layout.metrics.clamped)
             hasSavedLayout = true
+        case .imported(let plan):
+            updated = LayoutEditor.merge(existing: plan.layout, discovered: discovered)
+            hasSavedLayout = true
+            launchpadImportAsked = true
+        case .freshAfterChoice:
+            updated = LayoutEditor.freshLayout(apps: discovered, metrics: layout.metrics.clamped)
+            hasSavedLayout = true
+            launchpadImportAsked = true
         }
         appsByID = byID
-        if updated != layout {
+        let changed = updated != layout
+        if changed {
             layout = updated
             clampPage()
+        }
+        if changed || choice.savesEvenWhenUnchanged {
             save()
         }
         refreshIcons(discovered)
         if selectedResultIndex >= searchResults.count {
             selectedResultIndex = 0
         }
+    }
+
+    private enum FirstLayoutChoice {
+        case saved
+        case fresh
+        case imported(LaunchpadImportPlan)
+        case freshAfterChoice
+
+        var savesEvenWhenUnchanged: Bool {
+            switch self {
+            case .imported, .freshAfterChoice:
+                return true
+            case .saved, .fresh:
+                return false
+            }
+        }
+    }
+
+    /// Offers the old layout only when this launch had no `state.json` and at least one app maps.
+    private func firstLayoutChoice(discovered: [AppRecord]) -> FirstLayoutChoice {
+        guard !hasSavedLayout else { return .saved }
+        guard persistEnabled, !hadStateFile else { return .fresh }
+        let stateFileExists = FileManager.default.fileExists(atPath: store.stateURL.path)
+        guard let databaseURL = LaunchpadDatabaseLocation.defaultDatabaseURL(),
+              let plan = LaunchpadImport.plan(
+                at: databaseURL,
+                installed: discovered,
+                metrics: layout.metrics.clamped
+              ),
+              LaunchpadImportPrompt.shouldOffer(stateFileExists: stateFileExists, appsImported: plan.appsImported)
+        else {
+            return .fresh
+        }
+        let alert = launchpadAlert(
+            message: LaunchpadImportPrompt.firstRunTitle,
+            informative: LaunchpadImportPrompt.firstRunDetail(
+                pages: plan.pages,
+                folders: plan.folders,
+                apps: plan.appsImported
+            ),
+            confirm: String(localized: "Import"),
+            alternate: String(localized: "Start fresh")
+        )
+        if present(alert) == .alertFirstButtonReturn {
+            return .imported(plan)
+        }
+        return .freshAfterChoice
+    }
+
+    func refreshLaunchpadImportAvailability() {
+        let installed = Array(appsByID.values)
+        launchpadImportAvailability = LaunchpadImport.availability(
+            at: LaunchpadDatabaseLocation.defaultDatabaseURL(),
+            installed: installed,
+            metrics: layout.metrics.clamped
+        )
+    }
+
+    /// Confirms, backs up `state.json`, then replaces the layout with the old Launchpad layout.
+    func importOldLaunchpadLayout() {
+        guard persistEnabled else { return }
+        let installed = Array(appsByID.values)
+        let metrics = layout.metrics.clamped
+        guard let databaseURL = LaunchpadDatabaseLocation.defaultDatabaseURL(),
+              let plan = LaunchpadImport.plan(at: databaseURL, installed: installed, metrics: metrics),
+              plan.appsImported > 0 else {
+            launchpadImportAvailability = LaunchpadImport.availability(
+                at: LaunchpadDatabaseLocation.defaultDatabaseURL(),
+                installed: installed,
+                metrics: metrics
+            )
+            return
+        }
+        launchpadImportAvailability = .ready
+        let alert = launchpadAlert(
+            message: LaunchpadImportPrompt.settingsTitle,
+            informative: LaunchpadImportPrompt.settingsDetail(
+                pages: plan.pages,
+                folders: plan.folders,
+                apps: plan.appsImported
+            ),
+            confirm: String(localized: "Import"),
+            alternate: String(localized: "Cancel")
+        )
+        guard present(alert) == .alertFirstButtonReturn else { return }
+        do {
+            _ = try store.backupStateFile()
+        } catch {
+            persistenceWarning = String(localized: "Couldn't save a backup of the current layout.")
+            return
+        }
+        launchpadImportAsked = true
+        let merged = LayoutEditor.merge(existing: plan.layout, discovered: installed)
+        closeFolder()
+        if heldDrag.isActive {
+            heldDrag = HeldDrag()
+        }
+        layout = merged
+        currentPage = 0
+        clampPage()
+        save()
+    }
+
+    private func launchpadAlert(message: String, informative: String?, confirm: String, alternate: String) -> NSAlert {
+        let alert = NSAlert()
+        alert.messageText = message
+        if let informative {
+            alert.informativeText = informative
+        }
+        alert.alertStyle = .informational
+        alert.icon = NSApp.applicationIconImage ?? NSImage(named: NSImage.applicationIconName)
+        alert.addButton(withTitle: confirm)
+        alert.addButton(withTitle: alternate)
+        if alert.buttons.count > 1 {
+            alert.buttons[1].keyEquivalent = "\u{1b}"
+        }
+        alert.window.level = .floating
+        return alert
+    }
+
+    /// Shows the alert on the Space the user is currently on.
+    private func present(_ alert: NSAlert) -> NSApplication.ModalResponse {
+        NSApp.activate()
+        alert.window.collectionBehavior.insert(.moveToActiveSpace)
+        return alert.runModal()
     }
 
     private func refreshIcons(_ records: [AppRecord]) {
@@ -836,7 +986,8 @@ final class GridBackModel: ObservableObject {
             askedLocations: explainer.askedList,
             grantedLocations: explainer.grantedList,
             deniedLocations: explainer.deniedList,
-            folderDropHaptic: folderDropHaptic
+            folderDropHaptic: folderDropHaptic,
+            launchpadImportAsked: launchpadImportAsked
         )
         do {
             try store.save(state)

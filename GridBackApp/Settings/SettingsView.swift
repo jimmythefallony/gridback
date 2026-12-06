@@ -79,6 +79,20 @@ struct SettingsView: View {
                 set: { model.setFolderDropHaptic($0) }
             ))
 
+            Divider()
+
+            Button(String(localized: "Import old Launchpad layout…")) {
+                model.importOldLaunchpadLayout()
+            }
+            .disabled(model.launchpadImportAvailability != .ready)
+
+            if let reason = model.launchpadImportAvailability.reason {
+                Text(reason)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
             if model.folderAccessReady {
                 Divider()
 
@@ -139,8 +153,11 @@ struct SettingsView: View {
             Spacer(minLength: 0)
         }
         .padding(24)
-        .frame(width: 460, height: 640, alignment: .topLeading)
-        .onAppear { loginItem.refresh() }
+        .frame(width: 460, height: 780, alignment: .topLeading)
+        .onAppear {
+            loginItem.refresh()
+            model.refreshLaunchpadImportAvailability()
+        }
     }
 
     private func failureMessage(_ failure: LoginItemFailure) -> String {

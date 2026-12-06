@@ -11,6 +11,8 @@ public struct PersistedState: Codable, Equatable, Sendable {
     public static let deniedLocationsKey = "deniedLocations"
     /// Saved name of the trackpad tick played when a folder drop becomes ready.
     public static let folderDropHapticKey = "folderDropHaptic"
+    /// Saved name of the flag that the old Launchpad layout question was answered.
+    public static let launchpadImportAskedKey = "launchpadImportAsked"
 
     public var version: Int
     public var layout: Layout
@@ -20,6 +22,8 @@ public struct PersistedState: Codable, Equatable, Sendable {
     public var deniedLocations: [WallpaperPathPlace]
     /// On unless a saved layout turned it off. Missing from older files, so those stay on.
     public var folderDropHaptic: Bool
+    /// True after the old Launchpad layout question has been answered. Missing from older files.
+    public var launchpadImportAsked: Bool
 
     public init(
         version: Int = PersistedState.currentVersion,
@@ -28,7 +32,8 @@ public struct PersistedState: Codable, Equatable, Sendable {
         askedLocations: [WallpaperPathPlace] = [],
         grantedLocations: [WallpaperPathPlace] = [],
         deniedLocations: [WallpaperPathPlace] = [],
-        folderDropHaptic: Bool = true
+        folderDropHaptic: Bool = true,
+        launchpadImportAsked: Bool = false
     ) {
         self.version = version
         self.layout = layout
@@ -37,6 +42,7 @@ public struct PersistedState: Codable, Equatable, Sendable {
         self.grantedLocations = grantedLocations
         self.deniedLocations = deniedLocations
         self.folderDropHaptic = folderDropHaptic
+        self.launchpadImportAsked = launchpadImportAsked
     }
 
     public func repaired() -> PersistedState {
@@ -49,7 +55,8 @@ public struct PersistedState: Codable, Equatable, Sendable {
             askedLocations: asked,
             grantedLocations: FolderAccessRules.persisted(grantedLocations).filter { allowed.contains($0) },
             deniedLocations: FolderAccessRules.persisted(deniedLocations),
-            folderDropHaptic: folderDropHaptic
+            folderDropHaptic: folderDropHaptic,
+            launchpadImportAsked: launchpadImportAsked
         )
     }
 
@@ -61,6 +68,7 @@ public struct PersistedState: Codable, Equatable, Sendable {
         case grantedLocations
         case deniedLocations
         case folderDropHaptic
+        case launchpadImportAsked
     }
 
     public init(from decoder: Decoder) throws {
@@ -72,6 +80,7 @@ public struct PersistedState: Codable, Equatable, Sendable {
         grantedLocations = try Self.readPlaces(container, key: .grantedLocations)
         deniedLocations = try Self.readPlaces(container, key: .deniedLocations)
         folderDropHaptic = try container.decodeIfPresent(Bool.self, forKey: .folderDropHaptic) ?? true
+        launchpadImportAsked = try container.decodeIfPresent(Bool.self, forKey: .launchpadImportAsked) ?? false
     }
 
     /// A missing list, a null, or a value that is not a place name is ignored.
@@ -116,6 +125,7 @@ public struct PersistedState: Codable, Equatable, Sendable {
         try container.encode(grantedLocations, forKey: .grantedLocations)
         try container.encode(deniedLocations, forKey: .deniedLocations)
         try container.encode(folderDropHaptic, forKey: .folderDropHaptic)
+        try container.encode(launchpadImportAsked, forKey: .launchpadImportAsked)
     }
 }
 

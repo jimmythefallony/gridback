@@ -70,4 +70,19 @@ public struct PersistenceStore: Sendable {
         try FileManager.default.moveItem(at: stateURL, to: destination)
         return destination
     }
+
+    /// Copies `state.json` beside itself before a Launchpad import replaces the layout.
+    /// Nil when there is no file yet. The current file is left in place.
+    public func backupStateFile(now: Date = Date()) throws -> URL? {
+        guard FileManager.default.fileExists(atPath: stateURL.path) else {
+            return nil
+        }
+        let stamp = Int(now.timeIntervalSince1970)
+        let destination = directoryURL.appendingPathComponent("state.json.before-launchpad-import-\(stamp)")
+        if FileManager.default.fileExists(atPath: destination.path) {
+            try FileManager.default.removeItem(at: destination)
+        }
+        try FileManager.default.copyItem(at: stateURL, to: destination)
+        return destination
+    }
 }
