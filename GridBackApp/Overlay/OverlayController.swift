@@ -776,6 +776,7 @@ final class OverlayController: NSObject {
     private func makePanel(on screen: NSScreen, model: GridBackModel) -> OverlayPanel {
         let panel = OverlayPanel(screen: screen, ink: model.ink)
         let hosting = NSHostingView(rootView: OverlayRootView(model: model))
+        hosting.setAccessibilityIdentifier(InterfaceIdentifiers.grid)
         hosting.translatesAutoresizingMaskIntoConstraints = false
         hosting.wantsLayer = true
         hosting.layer?.isOpaque = false

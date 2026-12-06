@@ -12,6 +12,7 @@ struct SettingsView: View {
             Text(model.shortcut.displayString)
                 .font(.system(size: 28, weight: .semibold, design: .rounded))
                 .accessibilityLabel(String(localized: "Current shortcut \(model.shortcut.displayString)"))
+                .accessibilityIdentifier(InterfaceIdentifiers.shortcut)
 
             Text(model.shortcutStatus ?? String(localized: "The starting shortcut is Control-Option-G. Include Control, Option, or Command."))
                 .font(.callout)
@@ -154,6 +155,8 @@ struct SettingsView: View {
         }
         .padding(24)
         .frame(width: 460, height: 780, alignment: .topLeading)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(InterfaceIdentifiers.settings)
         .onAppear {
             loginItem.refresh()
             model.refreshLaunchpadImportAvailability()

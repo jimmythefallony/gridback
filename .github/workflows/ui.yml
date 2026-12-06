@@ -1,0 +1,38 @@
+name: UI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  ui:
+    # Report only. This job is separate from the unit-test job and is not a required check.
+    runs-on: xcode-27
+    timeout-minutes: 20
+    steps:
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_27.2.app
+      - name: Xcode version
+        run: xcodebuild -version
+      - uses: actions/checkout@v4
+      - name: Enable UI automation
+        run: sudo automationmodetool enable-automationmode-without-authentication
+      - name: Test
+        run: |
+          mkdir -p build
+          xcodebuild test -project GridBack.xcodeproj -scheme GridBackUI -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO -resultBundlePath build/GridBackUI.xcresult
+      - name: Upload test results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: GridBackUI.xcresult
+          path: build/GridBackUI.xcresult
+          retention-days: 7
