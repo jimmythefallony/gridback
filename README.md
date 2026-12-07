@@ -8,7 +8,7 @@
 
 GridBack is a free menu-bar app for Mac. It opens a full-screen grid of your apps, so you can see them, keep them in the order you like, and click one to open it.
 
-This is version 0.4.0. It is open source, and it is not a finished product.
+This is version 0.5.0. It is open source, and it is not a finished product.
 
 ## Privacy
 
@@ -45,6 +45,8 @@ These were checked on a real Mac running macOS 27, built with Xcode 27.2.
 - Drag an app onto another app and rest there briefly. A folder shape shows behind that icon when the drop is ready. Letting go then makes a folder and opens it. Resting on a folder that already exists adds the app to it.
 - Hold an app on an existing folder for about a second. The folder opens while you are still holding the app. Move into the folder and let go in a gap to place it there. Let go outside the folder and the app stays on the grid.
 - Open a folder and drag an app out. The icon stays under the pointer, the folder closes, and you can drop the app in a gap on the grid.
+- A folder left with only one app turns back into that app.
+- On first start, GridBack can bring in your old Launchpad layout, including folders. You can also do it later from Settings.
 - Inside an open folder you can drag apps into a new order. Click an empty part of the screen to close the folder. That click does not open the app or folder underneath. The folder grows out of its tile when it opens, and it shrinks back into that tile when it closes. The rest of the grid fades out and back in place. If Reduce Motion is on, the folder opens and closes without that movement.
 - Drag an app to the left or right edge of the screen to move it to another page.
 - Change pages with a two-finger swipe on the trackpad, the left and right arrow keys, or the arrows on the screen. A quick flick settles on the next page.
@@ -66,7 +68,7 @@ The pinch gesture on the trackpad is not in this version. You also cannot drag a
 - Wallpapers your account isn't allowed to read show a plain fallback that follows Light/Dark mode.
 - Wallpapers stored in Desktop, Documents, Downloads, or on a removable disk show a plain fallback that follows Light/Dark mode until you continue and macOS allows that folder. If macOS has already refused it, the plain fallback stays. Photos libraries, network disks, internal disks, and system wallpapers stay on the plain fallback. An iCloud Drive wallpaper is used only when the file is already on this Mac.
 
-The app is ad-hoc signed and not notarized. macOS will warn you the first time you open a downloaded copy. That is expected. See below.
+The app is ad-hoc signed and not notarized. It runs with Apple's Hardened Runtime. macOS will warn you the first time you open a downloaded copy. That is expected. See below.
 
 ## What you need
 
@@ -94,7 +96,7 @@ Uninstalling does not turn off Start at login. Remove GridBack in **System Setti
 
 ### Download the zip
 
-1. Open the [GitHub Releases](https://github.com/jimmythefallony/gridback/releases) page for this project and download **GridBack-v0.4.0.zip**.
+1. Open the [GitHub Releases](https://github.com/jimmythefallony/gridback/releases) page for this project and download **GridBack-v0.5.0.zip**.
 2. Unzip it.
 3. Move **GridBack.app** into your Applications folder.
 

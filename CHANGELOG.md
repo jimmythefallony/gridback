@@ -2,12 +2,14 @@
 
 ## Unreleased
 
-- Settings now opens in front of other apps.
+## v0.5.0 (2026-12-06)
+
 - On first start, GridBack can bring in your old Launchpad layout, including folders. You can also do it later from Settings.
+- Settings now opens in front of other apps.
 - Making a folder is easier: icons stop sliding away and a folder shape shows when it's ready to drop.
 - After a folder is made, the icon shows once, and clicking outside the folder closes it.
-- GridBack now runs with Apple's Hardened Runtime, an extra layer of system protection.
 - A folder left with only one app now turns back into a single app, like Launchpad.
+- GridBack now runs with Apple's Hardened Runtime, an extra layer of system protection.
 
 ## v0.4.0 (2026-11-29)
 
