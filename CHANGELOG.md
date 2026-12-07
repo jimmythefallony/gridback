@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-## v0.5.0 (2026-12-06)
+## v0.5.0 (2026-12-07)
 
 - On first start, GridBack can bring in your old Launchpad layout, including folders. You can also do it later from Settings.
 - Settings now opens in front of other apps.
