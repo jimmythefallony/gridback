@@ -12,6 +12,7 @@ struct AppIconButton: View {
     var labelWidth: CGFloat = 128
     var dropPhase: FolderDropPhase? = nil
     var dropHalo = false
+    var accessibilityID: String? = nil
     let action: () -> Void
 
     @Environment(\.ink) private var ink
@@ -44,6 +45,7 @@ struct AppIconButton: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(title)
         .accessibilityAddTraits(.isButton)
+        .gridAccessibilityIdentifier(accessibilityID)
         .accessibilityAction { self.action() }
         .onTapGesture {
             if self.acceptsPointerClick {

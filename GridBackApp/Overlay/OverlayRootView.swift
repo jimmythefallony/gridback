@@ -265,6 +265,8 @@ struct OverlayRootView: View {
             }
         }
         .environment(\.ink, model.ink)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(InterfaceIdentifiers.grid)
     }
 
     private var displayedPage: Int {
@@ -1352,7 +1354,8 @@ struct OverlayRootView: View {
                     icons: folder.appIDs.prefix(9).map { model.iconImages[$0] },
                     iconSide: iconSide,
                     labelWidth: iconSide + 24,
-                    armed: false
+                    armed: false,
+                    accessibilityID: InterfaceIdentifiers.folder(folder.id)
                 ) {}
             )
         }
@@ -1360,7 +1363,8 @@ struct OverlayRootView: View {
             AppIconButton(
                 title: model.appsByID[id]?.displayName ?? id,
                 image: model.iconImages[id],
-                iconSide: iconSide
+                iconSide: iconSide,
+                accessibilityID: InterfaceIdentifiers.tile(bundleID: model.appsByID[id]?.bundleIdentifier ?? id)
             ) {}
         )
     }
@@ -1678,6 +1682,7 @@ private struct FolderCover: View {
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(model.appsByID[id]?.displayName ?? id)
                     .accessibilityAddTraits(.isButton)
+                    .accessibilityIdentifier(InterfaceIdentifiers.tile(bundleID: model.appsByID[id]?.bundleIdentifier ?? id))
                     .accessibilityAction {
                         guard self.hiddenID == nil, !self.suppressLaunch else { return }
                         self.model.launch(id: id)

@@ -84,7 +84,8 @@ struct AppGridView: View {
                 iconSide: layout.iconSide,
                 labelWidth: max(layout.hitWidth - 12, layout.iconSide),
                 dropPhase: phase(for: id),
-                dropHalo: dropHalo
+                dropHalo: dropHalo,
+                accessibilityID: InterfaceIdentifiers.tile(bundleID: model.appsByID[id]?.bundleIdentifier ?? id)
             ) {
                 guard !blockLaunch else { return }
                 model.launch(id: id)
@@ -100,7 +101,8 @@ struct AppGridView: View {
                 armed: false,
                 isPressed: model.pressedID == id,
                 dropPhase: phase(for: id),
-                dropHalo: dropHalo
+                dropHalo: dropHalo,
+                accessibilityID: InterfaceIdentifiers.folder(id)
             ) {
                 guard !blockLaunch else { return }
                 model.openFolder(id)
@@ -118,6 +120,7 @@ struct FolderTile: View {
     var isPressed = false
     var dropPhase: FolderDropPhase? = nil
     var dropHalo = false
+    var accessibilityID: String? = nil
     let action: () -> Void
     @Environment(\.ink) private var ink
 
@@ -143,6 +146,7 @@ struct FolderTile: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(name)
         .accessibilityAddTraits(.isButton)
+        .gridAccessibilityIdentifier(accessibilityID)
         .accessibilityAction { self.action() }
     }
 
@@ -265,6 +269,7 @@ struct SearchPill: View {
         .onTapGesture { isFocused = true }
         .accessibilityLabel(String(localized: "Search"))
         .accessibilityValue(query)
+        .accessibilityIdentifier(InterfaceIdentifiers.search)
     }
 }
 
@@ -289,6 +294,7 @@ private struct SearchPillField: NSViewRepresentable {
         field.apply(ink)
         field.delegate = context.coordinator
         field.setAccessibilityLabel(String(localized: "Search"))
+        field.setAccessibilityIdentifier(InterfaceIdentifiers.search)
         return field
     }
 
