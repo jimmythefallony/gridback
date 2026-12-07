@@ -179,6 +179,10 @@
 			isa = PBXBuildFile;
 			fileRef = D17A0C4E8B2F49A1C6E30511;
 		};
+		A8C4E1B07D2F49A3B6C5D8E2 /* PBXBuildFile */ = {
+			isa = PBXBuildFile;
+			fileRef = A8C4E1B07D2F49A3B6C5D8E1 /* AppVersionCopyTests.swift */;
+		};
 		0A0000000000000000000019 /* PBXBuildFile */ = {
 			isa = PBXBuildFile;
 			productRef = 0A0000000000000000000017;
@@ -483,6 +487,12 @@
 			path = LaunchpadImportTests.swift;
 			sourceTree = "<group>";
 		};
+		A8C4E1B07D2F49A3B6C5D8E1 /* AppVersionCopyTests.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = AppVersionCopyTests.swift;
+			sourceTree = "<group>";
+		};
 		0A0000000000000000000014 /* GridBack.app */ = {
 			isa = PBXFileReference;
 			explicitFileType = wrapper.application;
@@ -671,6 +681,7 @@
 				682849496A3E032AD77D2532,
 				43247FE0B455C5ECB8C974B3,
 				D17A0C4E8B2F49A1C6E30511,
+				A8C4E1B07D2F49A3B6C5D8E1,
 			);
 			path = GridBackCoreTests;
 			sourceTree = "<group>";
@@ -888,6 +899,7 @@
 				61F0B40C912B2E8106FE3098,
 				6E5833416F6A44260806B12A,
 				D17A0C4E8B2F49A1C6E30512,
+				A8C4E1B07D2F49A3B6C5D8E2,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
