@@ -22,7 +22,7 @@ jobs:
         run: sudo xcode-select -s /Applications/Xcode_27.2.app
       - name: Xcode version
         run: xcodebuild -version
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Enable UI automation
         run: sudo automationmodetool enable-automationmode-without-authentication
       - name: Test
@@ -31,7 +31,7 @@ jobs:
           xcodebuild test -project GridBack.xcodeproj -scheme GridBackUI -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO -resultBundlePath build/GridBackUI.xcresult
       - name: Upload test results
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: GridBackUI.xcresult
           path: build/GridBackUI.xcresult
