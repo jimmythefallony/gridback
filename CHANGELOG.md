@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Settings now shows which version of GridBack you're running.
+
 ## v0.5.0 (2026-12-07)
 
 - On first start, GridBack can bring in your old Launchpad layout, including folders. You can also do it later from Settings.

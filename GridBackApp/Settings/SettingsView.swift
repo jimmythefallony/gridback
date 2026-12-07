@@ -152,6 +152,14 @@ struct SettingsView: View {
             }
 
             Spacer(minLength: 0)
+
+            if let versionLine {
+                Text(versionLine)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .padding(24)
         .frame(width: 460, height: 780, alignment: .topLeading)
@@ -161,6 +169,14 @@ struct SettingsView: View {
             loginItem.refresh()
             model.refreshLaunchpadImportAvailability()
         }
+    }
+
+    /// CFBundleShortVersionString and CFBundleVersion from this app's bundle.
+    private var versionLine: String? {
+        AppVersionCopy.line(
+            shortVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String,
+            build: Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String
+        )
     }
 
     private func failureMessage(_ failure: LoginItemFailure) -> String {
