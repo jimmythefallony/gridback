@@ -36,6 +36,12 @@ public struct ShortcutChord: Codable, Equatable, Sendable {
         return carbonModifiers & required != 0
     }
 
+    /// Control and Option together. VoiceOver uses that pair as its own modifier.
+    public var usesControlAndOption: Bool {
+        let both = Self.controlModifier | Self.optionModifier
+        return carbonModifiers & both == both
+    }
+
     public var isModifierKeyOnly: Bool {
         Self.modifierOnlyKeyCodes.contains(keyCode)
     }
