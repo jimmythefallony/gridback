@@ -1056,7 +1056,7 @@ final class GridBackModel: ObservableObject {
         }
     }
 
-    /// Writes the flag the first time the tip is actually on screen.
+    /// Writes the flag when the person closes the tip. Quitting before that leaves it unset.
     func markFirstRunHintShown() {
         guard firstRunHintShown != true else { return }
         firstRunHintShown = true

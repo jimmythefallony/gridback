@@ -4,10 +4,10 @@ import os
 
 /// The first-run shortcut tip, as a popover under the menu bar icon.
 ///
-/// If the icon is not visible, or it has no button window, the tip is skipped
-/// and the "shown" flag is left unset so a later launch can try again.
-/// There is no timer and no polling.
-final class FirstRunHintController: NSObject, NSPopoverDelegate {
+/// If the icon is not visible, or it has no button window, the tip waits.
+/// The flag stays unset until the person closes the tip, so a later launch
+/// can show it again. There is no timer and no polling.
+final class FirstRunHintController: NSObject {
     private let statusItem: NSStatusItem
     private let popover = NSPopover()
     private let page = FirstRunHintPage()
@@ -16,6 +16,7 @@ final class FirstRunHintController: NSObject, NSPopoverDelegate {
     private var note: String?
     private var noteIsWarning = false
     private var dismissed = false
+    private var spaceObserver: NSObjectProtocol?
     private let log = Logger(subsystem: "com.jimmythefallony.GridBack", category: "hint")
 
     init(statusItem: NSStatusItem) {
@@ -23,45 +24,35 @@ final class FirstRunHintController: NSObject, NSPopoverDelegate {
         super.init()
         popover.behavior = .applicationDefined
         popover.animates = true
-        popover.delegate = self
         page.onChange = { [weak self] in self?.revealRecorder() }
-        page.onDone = { [weak self] in self?.dismiss() }
+        page.onDone = { [weak self] in self?.finish() }
         _ = page.view
     }
 
-    /// Shows the tip when the menu bar icon can anchor it. Returns without
-    /// writing the flag when the icon is hidden or has no window.
+    deinit {
+        stopWatchingSpaces()
+    }
+
+    /// Shows the tip when the menu bar icon can anchor it. A hidden icon does
+    /// not write the flag. A later desktop change can still show the tip.
     func show(model: GridBackModel) {
-        guard !dismissed, !popover.isShown else { return }
-        guard statusItem.isVisible, let button = statusItem.button, button.window != nil else {
-            log.info("First-run hint skipped because the menu bar icon is not visible")
+        guard !dismissed else { return }
+        self.model = model
+        watchSpaces()
+        guard canAnchor, !popover.isShown else {
+            if !canAnchor {
+                log.info("First-run hint waiting because the menu bar icon is not visible")
+            }
             return
         }
-        self.model = model
-        reload()
-        popover.contentViewController = page
-        popover.contentSize = fittedSize()
-        popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
-        followActiveSpace()
-        model.markFirstRunHintShown()
+        present(animated: true)
         log.info("First-run hint shown")
-    }
-
-    /// The tip is shown only once. `.applicationDefined` keeps it open, so the
-    /// window has to join the Space the person just switched to, including one
-    /// that is a full-screen app. Same idea as the menu bar.
-    func popoverDidShow(_ notification: Notification) {
-        followActiveSpace()
-    }
-
-    private func followActiveSpace() {
-        page.view.window?.collectionBehavior.formUnion([.canJoinAllSpaces, .fullScreenAuxiliary])
     }
 
     /// Close the tip if it is on screen. The shortcut handler opens the grid after this.
     func dismissIfShowing() {
         guard popover.isShown else { return }
-        dismiss()
+        finish()
     }
 
     func consume(_ event: NSEvent) -> Bool {
@@ -77,13 +68,8 @@ final class FirstRunHintController: NSObject, NSPopoverDelegate {
             ).consume(event)
         }
         guard plain, event.keyCode == SearchKeyRouting.escapeKeyCode, isKeySurface else { return false }
-        dismiss()
+        finish()
         return true
-    }
-
-    func popoverDidClose(_ notification: Notification) {
-        dismissed = true
-        recording = false
     }
 
     private var isKeySurface: Bool {
@@ -147,12 +133,81 @@ final class FirstRunHintController: NSObject, NSPopoverDelegate {
         reload()
     }
 
-    private func dismiss() {
-        guard !dismissed else { return }
+    /// Done, Escape, or the shortcut. This is the only path that writes the flag.
+    private func finish() {
+        let step = FirstRunHint.step(.userClosed, userDismissed: dismissed)
+        guard step == .finish else { return }
         dismissed = true
         recording = false
-        popover.performClose(nil)
+        stopWatchingSpaces()
+        model?.markFirstRunHintShown()
+        closePopover(animated: true)
         popover.contentViewController = nil
+    }
+
+    private func activeSpaceChanged() {
+        let step = FirstRunHint.step(
+            .spaceChanged(popoverShowing: popover.isShown, statusItemVisible: canAnchor),
+            userDismissed: dismissed
+        )
+        switch step {
+        case .ignore, .finish:
+            break
+        case .show:
+            present(animated: false)
+        case .reshow:
+            closePopover(animated: false)
+            present(animated: false)
+        case .skip:
+            if popover.isShown {
+                closePopover(animated: false)
+            }
+        }
+        if recording, popover.isShown {
+            page.view.window?.makeKey()
+        }
+    }
+
+    private var canAnchor: Bool {
+        statusItem.isVisible && statusItem.button?.window != nil
+    }
+
+    private func present(animated: Bool) {
+        guard let button = statusItem.button, button.window != nil else { return }
+        reload()
+        popover.contentViewController = page
+        popover.contentSize = fittedSize()
+        let wasAnimating = popover.animates
+        popover.animates = animated
+        popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+        popover.animates = wasAnimating
+    }
+
+    private func closePopover(animated: Bool) {
+        guard popover.isShown else { return }
+        let wasAnimating = popover.animates
+        popover.animates = animated
+        popover.performClose(nil)
+        popover.animates = wasAnimating
+    }
+
+    /// One notification when the desktop changes. Removed once the person closes the tip.
+    private func watchSpaces() {
+        guard spaceObserver == nil else { return }
+        spaceObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.activeSpaceDidChangeNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            self?.activeSpaceChanged()
+        }
+    }
+
+    private func stopWatchingSpaces() {
+        if let spaceObserver {
+            NSWorkspace.shared.notificationCenter.removeObserver(spaceObserver)
+        }
+        spaceObserver = nil
     }
 
     private func fittedSize() -> NSSize {
