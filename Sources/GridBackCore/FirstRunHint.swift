@@ -1,26 +1,21 @@
 import Foundation
 
-/// The first-run shortcut tip: whether to show it, and which version.
+/// Whether to show the first-run shortcut tip.
 ///
 /// GridBack keeps one saved file, `state.json`. There is no separate preferences
 /// file. A brand-new install is a launch where that file was not already there.
 /// A file written by an older version has no `firstRunHintShown` key, so an
 /// update is not treated as new just because the flag is missing. This version
 /// writes the flag: false on the first save, true once the tip is on screen.
+///
+/// The tip is always the normal one. A shortcut that failed to register, or
+/// VoiceOver using Control-Option, still gets that tip. Settings and the menu
+/// already explain those cases.
 public enum FirstRunHint {
     /// About a second after launch when the Launchpad question is not shown.
     public static let launchDelay: TimeInterval = 1
     /// After the Launchpad question closes. The tip is not presented inside that save.
     public static let afterImportAlert: TimeInterval = 0.3
-
-    public enum Variant: Equatable, Sendable {
-        /// The shortcut is registered. The person can press it to open the grid.
-        case welcome
-        /// RegisterEventHotKey returned an error, including the debug simulation.
-        case registrationFailed
-        /// VoiceOver is on and the shortcut uses Control-Option.
-        case voiceOver
-    }
 
     /// What was already on disk when this launch began.
     public enum History: Equatable, Sendable {
@@ -32,30 +27,12 @@ public enum FirstRunHint {
         case recorded(shown: Bool)
     }
 
-    public enum Recorder: Equatable, Sendable {
-        /// Hidden until Change… or Choose Shortcut…. A typed shortcut is saved immediately.
-        case onRequest
-        /// Shown straight away. Save stays disabled until a shortcut is typed.
-        case untilSaved
-    }
-
-    public enum ButtonAction: Equatable, Sendable {
-        case dismiss
-        case revealRecorder
-        case saveShortcut
-    }
-
     public struct Content: Equatable, Sendable {
         public var title: String
         public var message: String
-        public var footnote: String?
-        /// The left button.
-        public var secondaryButton: String
-        public var secondaryAction: ButtonAction
-        /// The right button. It is the default.
-        public var primaryButton: String
-        public var primaryAction: ButtonAction
-        public var primaryIsDefault: Bool
+        public var footnote: String
+        public var changeButton: String
+        public var doneButton: String
     }
 
     /// `savedFlag` is nil when the key is absent. That only matters when a file existed.
@@ -78,72 +55,15 @@ public enum FirstRunHint {
         }
     }
 
-    /// A real registration error wins. The shortcut does not work, so the tip
-    /// offers to replace it. Nil means registration has not been tried, which is
-    /// not an error, so the VoiceOver note can still apply.
-    public static func variant(
-        registrationStatus: Int32?,
-        voiceOverEnabled: Bool,
-        usesControlAndOption: Bool
-    ) -> Variant {
-        if let registrationStatus, ShortcutNotices.registrationFailed(registrationStatus) {
-            return .registrationFailed
-        }
-        if ShortcutNotices.voiceOverNote(
-            voiceOverEnabled: voiceOverEnabled,
-            usesControlAndOption: usesControlAndOption
-        ) != nil {
-            return .voiceOver
-        }
-        return .welcome
-    }
-
-    public static func recorder(for variant: Variant) -> Recorder {
-        switch variant {
-        case .welcome, .registrationFailed:
-            return .onRequest
-        case .voiceOver:
-            return .untilSaved
-        }
-    }
-
     /// `shortcutDisplay` is the shortcut in use now. Nothing here hard-codes one.
-    public static func content(variant: Variant, shortcutDisplay: String) -> Content {
-        switch variant {
-        case .welcome:
-            return Content(
-                title: "Open GridBack anytime",
-                message: "Press \(shortcutDisplay) now to check it works. If nothing happens, choose another shortcut.",
-                footnote: "Closes by itself when you press the shortcut.",
-                secondaryButton: "Change…",
-                secondaryAction: .revealRecorder,
-                primaryButton: "Done",
-                primaryAction: .dismiss,
-                primaryIsDefault: true
-            )
-        case .registrationFailed:
-            return Content(
-                title: "Couldn't set up \(shortcutDisplay)",
-                message: "Choose another shortcut.",
-                footnote: nil,
-                secondaryButton: "Later",
-                secondaryAction: .dismiss,
-                primaryButton: "Choose Shortcut…",
-                primaryAction: .revealRecorder,
-                primaryIsDefault: true
-            )
-        case .voiceOver:
-            return Content(
-                title: "Choose a shortcut for GridBack",
-                message: "Control-Option is used by VoiceOver.",
-                footnote: nil,
-                secondaryButton: "Later",
-                secondaryAction: .dismiss,
-                primaryButton: "Save",
-                primaryAction: .saveShortcut,
-                primaryIsDefault: true
-            )
-        }
+    public static func content(shortcutDisplay: String) -> Content {
+        Content(
+            title: "Open GridBack anytime",
+            message: "Press \(shortcutDisplay) now to check it works. If nothing happens, choose another shortcut.",
+            footnote: "Closes by itself when you press the shortcut.",
+            changeButton: "Change…",
+            doneButton: "Done"
+        )
     }
 
     /// One delay, used for a single one-shot. Not a repeating timer.
