@@ -6,6 +6,9 @@ enum InterfaceIdentifiers {
     static let search = "search"
     static let settings = "settings"
     static let shortcut = "shortcut"
+    static let firstRunHint = "firstRunHint"
+    static let firstRunHintSecondary = "firstRunHintSecondary"
+    static let firstRunHintPrimary = "firstRunHintPrimary"
 
     static func tile(bundleID: String) -> String {
         "tile.\(bundleID)"

@@ -55,6 +55,10 @@
 			isa = PBXBuildFile;
 			fileRef = B4E8C1A07F2D49A1B6C5D901 /* ShortcutRecorder.swift */;
 		};
+		C3F1A9E24B7D48E0A1C6D502 /* PBXBuildFile */ = {
+			isa = PBXBuildFile;
+			fileRef = C3F1A9E24B7D48E0A1C6D501 /* FirstRunHintController.swift */;
+		};
 		DBA0EAFCA91E2BB0FDF4FC53 /* PBXBuildFile */ = {
 			isa = PBXBuildFile;
 			fileRef = 22B102230BEE0660C689B3EB;
@@ -191,6 +195,10 @@
 			isa = PBXBuildFile;
 			fileRef = B4E8C1A07F2D49A1B6C5D903 /* ShortcutNoticeTests.swift */;
 		};
+		C3F1A9E24B7D48E0A1C6D504 /* PBXBuildFile */ = {
+			isa = PBXBuildFile;
+			fileRef = C3F1A9E24B7D48E0A1C6D503 /* FirstRunHintTests.swift */;
+		};
 		0A0000000000000000000019 /* PBXBuildFile */ = {
 			isa = PBXBuildFile;
 			productRef = 0A0000000000000000000017;
@@ -319,6 +327,12 @@
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
 			path = ShortcutRecorder.swift;
+			sourceTree = "<group>";
+		};
+		C3F1A9E24B7D48E0A1C6D501 /* FirstRunHintController.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = FirstRunHintController.swift;
 			sourceTree = "<group>";
 		};
 		22B102230BEE0660C689B3EB /* OverlayController.swift */ = {
@@ -513,6 +527,12 @@
 			path = ShortcutNoticeTests.swift;
 			sourceTree = "<group>";
 		};
+		C3F1A9E24B7D48E0A1C6D503 /* FirstRunHintTests.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = FirstRunHintTests.swift;
+			sourceTree = "<group>";
+		};
 		0A0000000000000000000014 /* GridBack.app */ = {
 			isa = PBXFileReference;
 			explicitFileType = wrapper.application;
@@ -587,6 +607,7 @@
 			children = (
 				2576ABD80131ED5AF54768B0,
 				C0FFEE000000000000000005,
+				C3F1A9E24B7D48E0A1C6D501,
 				F3A8C1D25E7B4906A1C2D3E1,
 				BDF1C29858C3E613A0488D64,
 				E195D4D3B97CD64DBF1E5886,
@@ -704,6 +725,7 @@
 				D17A0C4E8B2F49A1C6E30511,
 				A8C4E1B07D2F49A3B6C5D8E1,
 				B4E8C1A07F2D49A1B6C5D903,
+				C3F1A9E24B7D48E0A1C6D503,
 			);
 			path = GridBackCoreTests;
 			sourceTree = "<group>";
@@ -884,6 +906,7 @@
 				ACE533AC09A6C3641D73F508,
 				22B456023C62C4C1020125B3,
 				B4E8C1A07F2D49A1B6C5D902,
+				C3F1A9E24B7D48E0A1C6D502,
 				DBA0EAFCA91E2BB0FDF4FC53,
 				CAEC71DEBDFBCA80207BA381,
 				8CB9FBE1BC6C5B7143ADF022,
@@ -924,6 +947,7 @@
 				D17A0C4E8B2F49A1C6E30512,
 				A8C4E1B07D2F49A3B6C5D8E2,
 				B4E8C1A07F2D49A1B6C5D904,
+				C3F1A9E24B7D48E0A1C6D504,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

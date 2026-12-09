@@ -80,6 +80,10 @@
             argument = "-GridBackSimulateHotkeyFailure YES"
             isEnabled = "NO">
          </CommandLineArgument>
+         <CommandLineArgument
+            argument = "-GridBackShowFirstRunHint YES"
+            isEnabled = "NO">
+         </CommandLineArgument>
       </CommandLineArguments>
    </LaunchAction>
    <ProfileAction

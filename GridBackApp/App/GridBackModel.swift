@@ -10,6 +10,8 @@ protocol GridBackUIDelegate: AnyObject {
     func gridBackDragEnded()
     func gridBackOfferFolderExplainer()
     func gridBackOpenPrivacySettings()
+    func gridBackOfferFirstRunHint()
+    func gridBackHotkeyPressed()
 }
 
 /// Main-thread coordinator for the menu bar, overlay, catalog, and saved layout.
@@ -96,6 +98,12 @@ final class GridBackModel: ObservableObject {
     private var hadStateFile = false
     /// Set when the first-launch question is answered, then written into `state.json`.
     private var launchpadImportAsked = false
+    /// Nil when an older file had no hint flag. False on a brand-new install until the tip is shown.
+    private var firstRunHintShown: Bool?
+    private var launchedAt = Date()
+    /// True until the first layout decision, which is the only moment the Launchpad question can appear.
+    private var awaitingImportDecision = false
+    private var hintScheduleArmed = false
     private var didStart = false
     private var scanInFlight = false
     private var scanQueued = false
@@ -149,10 +157,12 @@ final class GridBackModel: ObservableObject {
             launchpadImportAsked = state.launchpadImportAsked
             hasSavedLayout = true
             hadStateFile = true
+            firstRunHintShown = state.firstRunHintShown
         case .missing:
             layout = Layout(pages: [], metrics: .classic)
             shortcut = .default
             hadStateFile = false
+            firstRunHintShown = false
         case .failed(let message, let allowSave):
             layout = Layout(pages: [], metrics: .classic)
             shortcut = .default
@@ -352,8 +362,17 @@ final class GridBackModel: ObservableObject {
     func start() {
         guard !didStart else { return }
         didStart = true
+        launchedAt = Date()
         observeVoiceOver()
         register(shortcut)
+        // A brand-new install may still show the Launchpad question inside the first
+        // scan. The tip waits for that answer. An update has no question, so the tip
+        // is scheduled from here.
+        if persistEnabled && !hadStateFile {
+            awaitingImportDecision = true
+        } else {
+            scheduleFirstRunHint(importAlertShown: false)
+        }
         watcher.start(paths: catalog.roots().map(\.path)) { [weak self] in
             self?.rescan()
         }
@@ -739,7 +758,7 @@ final class GridBackModel: ObservableObject {
     func tryAdoptShortcut(_ chord: ShortcutChord) {
         let previous = shortcut
         let status = hotkey.register(chord) { [weak self] in
-            self?.toggleOverlay()
+            self?.hotkeyPressed()
         }
         guard !ShortcutNotices.registrationFailed(status) else {
             shortcutStatus = ShortcutNotices.registrationFailure(
@@ -749,7 +768,7 @@ final class GridBackModel: ObservableObject {
             // The new combination was refused. Put the previous one back and
             // keep whatever status that second call actually returned.
             let restored = hotkey.register(previous) { [weak self] in
-                self?.toggleOverlay()
+                self?.hotkeyPressed()
             }
             hotkeyRegistrationStatus = restored
             return
@@ -847,6 +866,14 @@ final class GridBackModel: ObservableObject {
         if selectedResultIndex >= searchResults.count {
             selectedResultIndex = 0
         }
+        guard awaitingImportDecision else { return }
+        awaitingImportDecision = false
+        let showedAlert = choice.showedImportAlert
+        // Leave apply() before the tip is presented. The alert, when there was one,
+        // has already closed. One delay, not a repeating timer.
+        DispatchQueue.main.async { [weak self] in
+            self?.scheduleFirstRunHint(importAlertShown: showedAlert)
+        }
     }
 
     private enum FirstLayoutChoice {
@@ -856,6 +883,15 @@ final class GridBackModel: ObservableObject {
         case freshAfterChoice
 
         var savesEvenWhenUnchanged: Bool {
+            switch self {
+            case .imported, .freshAfterChoice:
+                return true
+            case .saved, .fresh:
+                return false
+            }
+        }
+
+        var showedImportAlert: Bool {
             switch self {
             case .imported, .freshAfterChoice:
                 return true
@@ -1005,13 +1041,45 @@ final class GridBackModel: ObservableObject {
         }
     }
 
+    private func hotkeyPressed() {
+        delegate?.gridBackHotkeyPressed()
+        toggleOverlay()
+    }
+
     private func register(_ chord: ShortcutChord) {
         let status = hotkey.register(chord) { [weak self] in
-            self?.toggleOverlay()
+            self?.hotkeyPressed()
         }
         hotkeyRegistrationStatus = status
         if ShortcutNotices.registrationFailed(status) {
             log.error("Hotkey registration failed: \(Int(status), privacy: .public)")
+        }
+    }
+
+    /// Writes the flag the first time the tip is actually on screen.
+    func markFirstRunHintShown() {
+        guard firstRunHintShown != true else { return }
+        firstRunHintShown = true
+        save()
+    }
+
+    private func scheduleFirstRunHint(importAlertShown: Bool) {
+        guard !hintScheduleArmed else { return }
+        #if DEBUG
+        let force = FirstRunHintDebug.isEnabled(arguments: ProcessInfo.processInfo.arguments)
+        #else
+        let force = false
+        #endif
+        let history = FirstRunHint.history(hadStateFileAtLaunch: hadStateFile, savedFlag: firstRunHintShown)
+        guard FirstRunHint.shouldPresent(history: history, force: force) else { return }
+        hintScheduleArmed = true
+        let delay = FirstRunHint.presentationDelay(
+            importAlertShown: importAlertShown,
+            secondsSinceLaunch: Date().timeIntervalSince(launchedAt)
+        )
+        log.info("First-run hint scheduled delay=\(delay, privacy: .public) afterImportAlert=\(importAlertShown, privacy: .public)")
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+            self?.delegate?.gridBackOfferFirstRunHint()
         }
     }
 
@@ -1024,7 +1092,8 @@ final class GridBackModel: ObservableObject {
             grantedLocations: explainer.grantedList,
             deniedLocations: explainer.deniedList,
             folderDropHaptic: folderDropHaptic,
-            launchpadImportAsked: launchpadImportAsked
+            launchpadImportAsked: launchpadImportAsked,
+            firstRunHintShown: firstRunHintShown
         )
         do {
             try store.save(state)
