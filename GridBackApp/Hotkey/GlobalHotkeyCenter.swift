@@ -8,8 +8,8 @@ import os
 /// That API consumes the keystroke, so the front app does not also see it, and
 /// it does not ask for Accessibility access. The call is old, but it is still
 /// the mechanism menu-bar apps use for a configurable shortcut. If registration
-/// fails, the status code is returned and the menu bar item explains that the
-/// shortcut is unavailable. Open and Quit keep working from the menu.
+/// fails, the status code is returned. The menu then says the shortcut could
+/// not be set up, and that item opens Settings. Open and Quit keep working.
 final class GlobalHotkeyCenter {
     private let signature: FourCharCode = 0x4744424B // GDBK
     private let hotKeyID = UInt32(1)
@@ -20,6 +20,16 @@ final class GlobalHotkeyCenter {
 
     func register(_ chord: ShortcutChord, onPress: @escaping () -> Void) -> OSStatus {
         target.onPress = onPress
+        #if DEBUG
+        // The scheme argument is off unless someone ticks it. The returned
+        // status is what a real registration error returns, so Settings and
+        // the menu use their normal notice.
+        if HotkeyFailureSimulation.isEnabled(arguments: ProcessInfo.processInfo.arguments) {
+            unregisterHotKeyOnly()
+            log.error("Simulated hotkey registration failure status=\(HotkeyFailureSimulation.status, privacy: .public)")
+            return OSStatus(HotkeyFailureSimulation.status)
+        }
+        #endif
         if handler == nil {
             var spec = EventTypeSpec(
                 eventClass: OSType(kEventClassKeyboard),

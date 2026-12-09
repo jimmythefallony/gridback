@@ -14,6 +14,20 @@ struct SettingsView: View {
                 .accessibilityLabel(String(localized: "Current shortcut \(model.shortcut.displayString)"))
                 .accessibilityIdentifier(InterfaceIdentifiers.shortcut)
 
+            if let failure = model.hotkeyFailure {
+                Text(failure)
+                    .font(.callout)
+                    .foregroundStyle(.red)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            if let note = model.voiceOverShortcutNote {
+                Text(note)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
             Text(model.shortcutStatus ?? String(localized: "The starting shortcut is Control-Option-G. Include Control, Option, or Command."))
                 .font(.callout)
                 .foregroundStyle(.secondary)
@@ -27,13 +41,6 @@ struct SettingsView: View {
                 Button(String(localized: "Reset to Default")) {
                     model.resetShortcutToDefault()
                 }
-            }
-
-            if let failure = model.hotkeyFailure {
-                Text(failure)
-                    .font(.callout)
-                    .foregroundStyle(.red)
-                    .fixedSize(horizontal: false, vertical: true)
             }
 
             Text(String(localized: "GridBack listens for this shortcut while it is running in the menu bar. If a shortcut can't be registered, open the grid from the menu and try a different one."))

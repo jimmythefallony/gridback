@@ -68,23 +68,13 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
 
     /// Called from the app-wide key monitor while the settings window is key.
     func consumeRecordingKey(_ event: NSEvent) -> Bool {
-        guard model?.isRecordingShortcut == true, settingsWindow?.isKeyWindow == true else {
-            return false
-        }
-        if event.isARepeat {
-            return true
-        }
-        if event.keyCode == SearchKeyRouting.escapeKeyCode {
-            stopRecording()
-            return true
-        }
-        switch ShortcutCapture.interpret(event) {
-        case .success(let chord):
-            model?.tryAdoptShortcut(chord)
-        case .failure(let rejection):
-            model?.noteShortcutRejection(rejection)
-        }
-        return true
+        ShortcutRecorder(
+            isRecording: { [weak model] in model?.isRecordingShortcut == true },
+            surfaceIsKey: { [weak self] in self?.settingsWindow?.isKeyWindow == true },
+            onCancel: { [weak self] in self?.stopRecording() },
+            onAdopt: { [weak model] chord in model?.tryAdoptShortcut(chord) },
+            onReject: { [weak model] rejection in model?.noteShortcutRejection(rejection) }
+        ).consume(event)
     }
 }
 

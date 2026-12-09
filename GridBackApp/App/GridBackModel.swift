@@ -43,7 +43,12 @@ final class GridBackModel: ObservableObject {
             }
         }
     }
-    @Published private(set) var hotkeyFailure: String?
+    /// Carbon status for the shortcut in use. Nil until registration has been attempted.
+    /// A warning is shown only when this is a real error.
+    @Published private(set) var hotkeyRegistrationStatus: Int32?
+    /// Updated from NSWorkspace via key-value observing. Not polled.
+    @Published private(set) var voiceOverEnabled = false
+    private var voiceOverObservation: NSKeyValueObservation?
     @Published private(set) var persistenceWarning: String?
     @Published private(set) var isRecordingShortcut = false
     @Published private(set) var shortcutStatus: String?
@@ -107,8 +112,25 @@ final class GridBackModel: ObservableObject {
         return SearchMatcher.filter(ordered, query: searchQuery)
     }
 
+    private var shortcutDecision: ShortcutNotices.Decision {
+        ShortcutNotices.decide(
+            display: shortcut.displayString,
+            registrationStatus: hotkeyRegistrationStatus,
+            voiceOverEnabled: voiceOverEnabled,
+            usesControlAndOption: shortcut.usesControlAndOption
+        )
+    }
+
+    var hotkeyFailure: String? {
+        shortcutDecision.registrationFailure
+    }
+
+    var voiceOverShortcutNote: String? {
+        shortcutDecision.voiceOverNote
+    }
+
     var shortcutMenuTitle: String {
-        String(localized: "Shortcut: \(shortcut.displayString)")
+        shortcutDecision.menuTitle
     }
 
     init(store: PersistenceStore? = nil) {
@@ -330,6 +352,7 @@ final class GridBackModel: ObservableObject {
     func start() {
         guard !didStart else { return }
         didStart = true
+        observeVoiceOver()
         register(shortcut)
         watcher.start(paths: catalog.roots().map(\.path)) { [weak self] in
             self?.rescan()
@@ -715,24 +738,24 @@ final class GridBackModel: ObservableObject {
 
     func tryAdoptShortcut(_ chord: ShortcutChord) {
         let previous = shortcut
-        let previousFailure = hotkeyFailure
         let status = hotkey.register(chord) { [weak self] in
             self?.toggleOverlay()
         }
-        guard status == noErr else {
-            shortcutStatus = String(localized: "That shortcut couldn't be registered. It may already be used by another app. (Error \(status).)")
+        guard !ShortcutNotices.registrationFailed(status) else {
+            shortcutStatus = ShortcutNotices.registrationFailure(
+                shortcut: chord.displayString,
+                status: status
+            )
+            // The new combination was refused. Put the previous one back and
+            // keep whatever status that second call actually returned.
             let restored = hotkey.register(previous) { [weak self] in
                 self?.toggleOverlay()
             }
-            if restored == noErr {
-                hotkeyFailure = previousFailure
-            } else {
-                hotkeyFailure = String(localized: "Shortcut not available (error \(restored)). Use Open GridBack in this menu.")
-            }
+            hotkeyRegistrationStatus = restored
             return
         }
         shortcut = chord
-        hotkeyFailure = nil
+        hotkeyRegistrationStatus = status
         shortcutStatus = nil
         isRecordingShortcut = false
         save()
@@ -966,14 +989,28 @@ final class GridBackModel: ObservableObject {
         iconImages = next
     }
 
+    private func observeVoiceOver() {
+        voiceOverObservation = NSWorkspace.shared.observe(
+            \.isVoiceOverEnabled,
+            options: [.initial, .new]
+        ) { [weak self] workspace, _ in
+            let enabled = workspace.isVoiceOverEnabled
+            if Thread.isMainThread {
+                self?.voiceOverEnabled = enabled
+            } else {
+                DispatchQueue.main.async { [weak self] in
+                    self?.voiceOverEnabled = enabled
+                }
+            }
+        }
+    }
+
     private func register(_ chord: ShortcutChord) {
         let status = hotkey.register(chord) { [weak self] in
             self?.toggleOverlay()
         }
-        if status == noErr {
-            hotkeyFailure = nil
-        } else {
-            hotkeyFailure = String(localized: "Shortcut not available (error \(status)). Use Open GridBack in this menu.")
+        hotkeyRegistrationStatus = status
+        if ShortcutNotices.registrationFailed(status) {
             log.error("Hotkey registration failed: \(Int(status), privacy: .public)")
         }
     }
