@@ -88,10 +88,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, GridBackUIDelegate {
         PrivacySettingsLink.open()
     }
 
+    func gridBackOfferFirstRunHint() {
+        guard NSApp.isRunning else { return }
+        menuBar?.showFirstRunHint(model: model)
+    }
+
+    func gridBackHotkeyPressed() {
+        menuBar?.closeFirstRunHintBecauseShortcutWorked()
+    }
+
     private func installKeyMonitor() {
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard let self else { return event }
             if self.settings.consumeRecordingKey(event) {
+                return nil
+            }
+            if self.menuBar?.consumeFirstRunHintKey(event) == true {
                 return nil
             }
             let modifiers = KeyModifiers(eventFlags: event.modifierFlags)

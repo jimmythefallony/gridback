@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- New users now see a short tip showing how to open GridBack, and can check or change the shortcut right away.
 - GridBack now tells you clearly when your shortcut can't be set up, and suggests another one if you use VoiceOver.
 - Settings now shows which version of GridBack you're running.
 

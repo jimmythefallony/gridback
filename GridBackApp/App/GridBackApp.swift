@@ -9,11 +9,13 @@ import os
 final class MenuBarController: NSObject, NSMenuDelegate {
     private let model: GridBackModel
     private let statusItem: NSStatusItem
+    private let hint: FirstRunHintController
     private let log = Logger(subsystem: "com.jimmythefallony.GridBack", category: "menu")
 
     init(model: GridBackModel) {
         self.model = model
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        hint = FirstRunHintController(statusItem: statusItem)
         super.init()
         if let button = statusItem.button {
             let image = NSImage(
@@ -69,5 +71,17 @@ final class MenuBarController: NSObject, NSMenuDelegate {
 
     @objc private func quit() {
         NSApp.terminate(nil)
+    }
+
+    func showFirstRunHint(model: GridBackModel) {
+        hint.show(model: model)
+    }
+
+    func closeFirstRunHintBecauseShortcutWorked() {
+        hint.dismissIfShowing()
+    }
+
+    func consumeFirstRunHintKey(_ event: NSEvent) -> Bool {
+        hint.consume(event)
     }
 }

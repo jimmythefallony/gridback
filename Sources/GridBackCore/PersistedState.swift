@@ -13,6 +13,9 @@ public struct PersistedState: Codable, Equatable, Sendable {
     public static let folderDropHapticKey = "folderDropHaptic"
     /// Saved name of the flag that the old Launchpad layout question was answered.
     public static let launchpadImportAskedKey = "launchpadImportAsked"
+    /// Saved name of the flag that the first-run shortcut tip has been shown.
+    /// Absent from files written before that tip existed.
+    public static let firstRunHintShownKey = "firstRunHintShown"
 
     public var version: Int
     public var layout: Layout
@@ -24,6 +27,9 @@ public struct PersistedState: Codable, Equatable, Sendable {
     public var folderDropHaptic: Bool
     /// True after the old Launchpad layout question has been answered. Missing from older files.
     public var launchpadImportAsked: Bool
+    /// Nil when an older GridBack wrote the file. False after this version has saved
+    /// and the tip has not been shown. True once the tip has been shown.
+    public var firstRunHintShown: Bool?
 
     public init(
         version: Int = PersistedState.currentVersion,
@@ -33,7 +39,8 @@ public struct PersistedState: Codable, Equatable, Sendable {
         grantedLocations: [WallpaperPathPlace] = [],
         deniedLocations: [WallpaperPathPlace] = [],
         folderDropHaptic: Bool = true,
-        launchpadImportAsked: Bool = false
+        launchpadImportAsked: Bool = false,
+        firstRunHintShown: Bool? = nil
     ) {
         self.version = version
         self.layout = layout
@@ -43,6 +50,7 @@ public struct PersistedState: Codable, Equatable, Sendable {
         self.deniedLocations = deniedLocations
         self.folderDropHaptic = folderDropHaptic
         self.launchpadImportAsked = launchpadImportAsked
+        self.firstRunHintShown = firstRunHintShown
     }
 
     public func repaired() -> PersistedState {
@@ -56,7 +64,8 @@ public struct PersistedState: Codable, Equatable, Sendable {
             grantedLocations: FolderAccessRules.persisted(grantedLocations).filter { allowed.contains($0) },
             deniedLocations: FolderAccessRules.persisted(deniedLocations),
             folderDropHaptic: folderDropHaptic,
-            launchpadImportAsked: launchpadImportAsked
+            launchpadImportAsked: launchpadImportAsked,
+            firstRunHintShown: firstRunHintShown
         )
     }
 
@@ -69,6 +78,7 @@ public struct PersistedState: Codable, Equatable, Sendable {
         case deniedLocations
         case folderDropHaptic
         case launchpadImportAsked
+        case firstRunHintShown
     }
 
     public init(from decoder: Decoder) throws {
@@ -81,6 +91,7 @@ public struct PersistedState: Codable, Equatable, Sendable {
         deniedLocations = try Self.readPlaces(container, key: .deniedLocations)
         folderDropHaptic = try container.decodeIfPresent(Bool.self, forKey: .folderDropHaptic) ?? true
         launchpadImportAsked = try container.decodeIfPresent(Bool.self, forKey: .launchpadImportAsked) ?? false
+        firstRunHintShown = try container.decodeIfPresent(Bool.self, forKey: .firstRunHintShown)
     }
 
     /// A missing list, a null, or a value that is not a place name is ignored.
@@ -126,6 +137,7 @@ public struct PersistedState: Codable, Equatable, Sendable {
         try container.encode(deniedLocations, forKey: .deniedLocations)
         try container.encode(folderDropHaptic, forKey: .folderDropHaptic)
         try container.encode(launchpadImportAsked, forKey: .launchpadImportAsked)
+        try container.encodeIfPresent(firstRunHintShown, forKey: .firstRunHintShown)
     }
 }
 
