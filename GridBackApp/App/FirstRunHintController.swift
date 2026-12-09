@@ -42,8 +42,20 @@ final class FirstRunHintController: NSObject, NSPopoverDelegate {
         popover.contentViewController = page
         popover.contentSize = fittedSize()
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+        followActiveSpace()
         model.markFirstRunHintShown()
         log.info("First-run hint shown")
+    }
+
+    /// The tip is shown only once. `.applicationDefined` keeps it open, so the
+    /// window has to join the Space the person just switched to, including one
+    /// that is a full-screen app. Same idea as the menu bar.
+    func popoverDidShow(_ notification: Notification) {
+        followActiveSpace()
+    }
+
+    private func followActiveSpace() {
+        page.view.window?.collectionBehavior.formUnion([.canJoinAllSpaces, .fullScreenAuxiliary])
     }
 
     /// Close the tip if it is on screen. The shortcut handler opens the grid after this.
