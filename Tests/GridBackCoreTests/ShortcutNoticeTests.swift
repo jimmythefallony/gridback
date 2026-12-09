@@ -88,6 +88,36 @@ final class ShortcutNoticeTests: XCTestCase {
         XCTAssertNotNil(decision.voiceOverNote)
     }
 
+    #if DEBUG
+    func testSimulatedFailureUsesTheNormalNotice() {
+        XCTAssertFalse(HotkeyFailureSimulation.isEnabled(arguments: ["GridBack"]))
+        XCTAssertFalse(HotkeyFailureSimulation.isEnabled(arguments: [
+            "-GridBackSimulateHotkeyFailure", "NO"
+        ]))
+        XCTAssertTrue(HotkeyFailureSimulation.isEnabled(arguments: [
+            "-GridBackSimulateHotkeyFailure YES"
+        ]))
+        XCTAssertTrue(HotkeyFailureSimulation.isEnabled(arguments: [
+            "-GridBackSimulateHotkeyFailure", "YES"
+        ]))
+        XCTAssertTrue(HotkeyFailureSimulation.isEnabled(arguments: [
+            "-GridBackSimulateHotkeyFailure"
+        ]))
+        XCTAssertEqual(HotkeyFailureSimulation.status, ShortcutNotices.alreadyRegistered)
+
+        let decision = ShortcutNotices.decide(
+            display: "⌥G",
+            registrationStatus: HotkeyFailureSimulation.status,
+            voiceOverEnabled: false,
+            usesControlAndOption: false
+        )
+        XCTAssertEqual(decision.menuTitle, "Shortcut: ⌥G")
+        XCTAssertEqual(decision.registrationFailure, "Couldn't set up ⌥G. Choose another shortcut.")
+        XCTAssertTrue(decision.menuFailureOpensSettings)
+        XCTAssertNil(decision.voiceOverNote)
+    }
+    #endif
+
     func testControlAndOptionDetection() {
         XCTAssertTrue(ShortcutChord.default.usesControlAndOption)
         XCTAssertTrue(ShortcutChord(

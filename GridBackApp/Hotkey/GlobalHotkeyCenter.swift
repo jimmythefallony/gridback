@@ -20,6 +20,16 @@ final class GlobalHotkeyCenter {
 
     func register(_ chord: ShortcutChord, onPress: @escaping () -> Void) -> OSStatus {
         target.onPress = onPress
+        #if DEBUG
+        // The scheme argument is off unless someone ticks it. The returned
+        // status is what a real registration error returns, so Settings and
+        // the menu use their normal notice.
+        if HotkeyFailureSimulation.isEnabled(arguments: ProcessInfo.processInfo.arguments) {
+            unregisterHotKeyOnly()
+            log.error("Simulated hotkey registration failure status=\(HotkeyFailureSimulation.status, privacy: .public)")
+            return OSStatus(HotkeyFailureSimulation.status)
+        }
+        #endif
         if handler == nil {
             var spec = EventTypeSpec(
                 eventClass: OSType(kEventClassKeyboard),
