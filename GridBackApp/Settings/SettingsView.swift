@@ -77,9 +77,10 @@ struct SettingsView: View {
                     .foregroundStyle(.secondary)
                     .textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityLabel(versionLine)
+                    .accessibilityIdentifier(SettingsFrame.versionID)
                     .padding(.horizontal, 24)
                     .padding(.bottom, 24)
-                    .accessibilityIdentifier(SettingsFrame.versionID)
             }
         }
         .frame(

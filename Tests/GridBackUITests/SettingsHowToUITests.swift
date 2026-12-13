@@ -61,7 +61,10 @@ final class SettingsHowToUITests: XCTestCase {
 
         let version = app.descendants(matching: .any)[SettingsFrame.versionID]
         XCTAssertTrue(version.waitForExistence(timeout: 5), "The version line is missing.")
-        XCTAssertTrue(version.label.contains("Version"), "The version line did not say which version this is.")
+        XCTAssertTrue(
+            versionWords(version).contains("Version"),
+            "The version line did not say which version this is. It read:\n\(versionWords(version))"
+        )
 
         let scroller = app.descendants(matching: .any)[SettingsFrame.scrollID]
         XCTAssertTrue(scroller.waitForExistence(timeout: 5), "Settings has no scroll view.")
@@ -91,6 +94,17 @@ final class SettingsHowToUITests: XCTestCase {
         XCTAssertTrue(version.exists, "The version line disappeared.")
         let after = try snapshot(realDirectory)
         XCTAssertEqual(before, after, "The saved layout changed.")
+    }
+
+    /// Selectable text can keep its words on the value, or on a child, rather than the label.
+    private func versionWords(_ element: XCUIElement) -> String {
+        var words = [element.label]
+        if let value = element.value as? String {
+            words.append(value)
+        }
+        words.append(contentsOf: element.staticTexts.allElementsBoundByIndex.map(\.label))
+        words.append(contentsOf: element.descendants(matching: .staticText).allElementsBoundByIndex.map(\.label))
+        return words.joined(separator: "\n")
     }
 
     /// Scrolls until the element with this accessibility identifier is on screen.
