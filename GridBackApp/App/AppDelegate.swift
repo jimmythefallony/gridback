@@ -72,8 +72,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, GridBackUIDelegate {
         }
     }
 
-    func gridBackShowSettings() {
-        settings.show(model: model, loginItem: loginItem)
+    func gridBackShowSettings(sectionID: String?) {
+        settings.show(model: model, loginItem: loginItem, sectionID: sectionID)
     }
 
     func gridBackDragEnded() {

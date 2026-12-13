@@ -37,6 +37,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         menu.removeAllItems()
         add(String(localized: "Open GridBack"), to: menu, action: #selector(openGrid))
         add(String(localized: "Settings…"), to: menu, action: #selector(openSettings))
+        add(String(localized: "How to use GridBack…"), to: menu, action: #selector(openHowTo))
         menu.addItem(.separator())
         let shortcut = NSMenuItem(title: model.shortcutMenuTitle, action: nil, keyEquivalent: "")
         shortcut.isEnabled = false
@@ -67,6 +68,10 @@ final class MenuBarController: NSObject, NSMenuDelegate {
 
     @objc private func openSettings() {
         model.showSettings()
+    }
+
+    @objc private func openHowTo() {
+        model.showHowTo()
     }
 
     @objc private func quit() {

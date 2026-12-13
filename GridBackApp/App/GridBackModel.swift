@@ -6,7 +6,7 @@ import os
 protocol GridBackUIDelegate: AnyObject {
     func gridBackShowOverlay()
     func gridBackHideOverlay()
-    func gridBackShowSettings()
+    func gridBackShowSettings(sectionID: String?)
     func gridBackDragEnded()
     func gridBackOfferFolderExplainer()
     func gridBackOpenPrivacySettings()
@@ -435,7 +435,12 @@ final class GridBackModel: ObservableObject {
     }
 
     func showSettings() {
-        delegate?.gridBackShowSettings()
+        delegate?.gridBackShowSettings(sectionID: nil)
+    }
+
+    /// Opens Settings on the How to use section, including when the window is already open.
+    func showHowTo() {
+        delegate?.gridBackShowSettings(sectionID: HowToUseGridBack.sectionID)
     }
 
     func setSearchQuery(_ text: String) {
