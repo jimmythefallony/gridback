@@ -386,8 +386,9 @@ private struct HowToUseSection: View {
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityElement(children: .ignore)
                     .accessibilityLabel(line.accessibilityLabel)
-                    .gridAccessibilityIdentifier(index == 0 ? HowToUseGridBack.shortcutLineID : nil)
+                    .accessibilityIdentifier(index == 0 ? HowToUseGridBack.shortcutLineID : "howToLine.\(index)")
             }
         }
         .accessibilityElement(children: .contain)

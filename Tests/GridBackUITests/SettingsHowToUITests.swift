@@ -76,8 +76,8 @@ final class SettingsHowToUITests: XCTestCase {
         let shortcutLine = app.descendants(matching: .any)[HowToUseGridBack.shortcutLineID]
         reveal(shortcutLine, in: scroller)
         XCTAssertTrue(
-            shortcutLine.label.contains(seededShortcut.spokenString),
-            "The first line should name \(seededShortcut.spokenString). It said \(shortcutLine.label)."
+            elementWords(shortcutLine).contains(seededShortcut.spokenString),
+            "The first line should name \(seededShortcut.spokenString). It read:\n\(elementWords(shortcutLine))"
         )
 
         let reset = app.buttons["Reset to Default"]
@@ -85,19 +85,24 @@ final class SettingsHowToUITests: XCTestCase {
         reset.click()
 
         reveal(shortcutLine, in: scroller)
-        let updated = expectation(
-            for: NSPredicate(format: "label CONTAINS %@", ShortcutChord.default.spokenString),
-            evaluatedWith: shortcutLine
+        let spokenDefault = ShortcutChord.default.spokenString
+        let updated = expectation(for: NSPredicate { _, _ in
+            self.elementWords(shortcutLine).contains(spokenDefault)
+        }, evaluatedWith: shortcutLine)
+        let result = XCTWaiter().wait(for: [updated], timeout: 5)
+        XCTAssertEqual(
+            result,
+            .completed,
+            "The first line did not update to \(spokenDefault). It read:\n\(elementWords(shortcutLine))"
         )
-        wait(for: [updated], timeout: 5)
 
         XCTAssertTrue(version.exists, "The version line disappeared.")
         let after = try snapshot(realDirectory)
         XCTAssertEqual(before, after, "The saved layout changed.")
     }
 
-    /// Selectable text can keep its words on the value, or on a child, rather than the label.
-    private func versionWords(_ element: XCUIElement) -> String {
+    /// A line can keep its words on the label, the value, or a child.
+    private func elementWords(_ element: XCUIElement) -> String {
         var words = [element.label]
         if let value = element.value as? String {
             words.append(value)
@@ -105,6 +110,10 @@ final class SettingsHowToUITests: XCTestCase {
         words.append(contentsOf: element.staticTexts.allElementsBoundByIndex.map(\.label))
         words.append(contentsOf: element.descendants(matching: .staticText).allElementsBoundByIndex.map(\.label))
         return words.joined(separator: "\n")
+    }
+
+    private func versionWords(_ element: XCUIElement) -> String {
+        elementWords(element)
     }
 
     /// Scrolls until the element with this accessibility identifier is on screen.
