@@ -101,6 +101,67 @@ final class SettingsHowToUITests: XCTestCase {
         XCTAssertEqual(before, after, "The saved layout changed.")
     }
 
+    func testMenuOpensSettingsOnTheHowToSection() throws {
+        continueAfterFailure = false
+        let realDirectory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("GridBack", isDirectory: true)
+        let before = try snapshot(realDirectory)
+
+        let temporary = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        temporaryDirectory = temporary
+        try FileManager.default.createDirectory(at: temporary, withIntermediateDirectories: true)
+        let seeded = try JSONEncoder().encode(
+            PersistedState(
+                layout: Layout(pages: [] as [[String]], metrics: .classic),
+                shortcut: .default,
+                launchpadImportAsked: true,
+                firstRunHintShown: true
+            )
+        )
+        try seeded.write(to: temporary.appendingPathComponent("state.json"))
+
+        let app = XCUIApplication()
+        self.app = app
+        app.launchEnvironment = [StateDirectory.overrideEnvironmentKey: temporary.path]
+        app.launchArguments = ["-GridBackShowAllSettingsNotices", "YES"]
+        app.launch()
+
+        chooseHowTo(in: app)
+        let section = app.descendants(matching: .any)[HowToUseGridBack.sectionID]
+        XCTAssertTrue(section.waitForExistence(timeout: 10), "Settings did not open on How to use GridBack.")
+        waitUntilHittable(section)
+
+        let scroller = app.descendants(matching: .any)[SettingsFrame.scrollID]
+        let shortcut = app.descendants(matching: .any)["shortcut"]
+        reveal(shortcut, in: scroller)
+        XCTAssertFalse(
+            section.isHittable,
+            "The how-to section was still on screen after scrolling to the top."
+        )
+
+        chooseHowTo(in: app)
+        waitUntilHittable(section)
+
+        let after = try snapshot(realDirectory)
+        XCTAssertEqual(before, after, "The saved layout changed.")
+    }
+
+    private func chooseHowTo(in app: XCUIApplication) {
+        let icon = app.statusItems["GridBack"]
+        XCTAssertTrue(icon.waitForExistence(timeout: 10), "The menu bar icon did not appear.")
+        icon.click()
+        let item = app.menuItems["How to use GridBack…"]
+        XCTAssertTrue(item.waitForExistence(timeout: 5), "How to use GridBack was not in the menu.")
+        item.click()
+    }
+
+    private func waitUntilHittable(_ element: XCUIElement) {
+        let visible = expectation(for: NSPredicate(format: "hittable == true"), evaluatedWith: element)
+        let result = XCTWaiter().wait(for: [visible], timeout: 5)
+        XCTAssertEqual(result, .completed, "\(element.identifier) was not visible.")
+    }
+
     /// A line can keep its words on the label, the value, or a child.
     private func elementWords(_ element: XCUIElement) -> String {
         var words = [element.label]
