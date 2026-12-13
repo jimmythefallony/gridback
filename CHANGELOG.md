@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The first-run tip now explains a shortcut that failed, suggests another one when VoiceOver is on, and sits in the centre of the screen when the menu bar icon is hidden.
 - The first-run tip now follows you when you switch desktops, and only goes away for good once you close it.
 - New users now see a short tip showing how to open GridBack, and can check or change the shortcut right away.
 - GridBack now tells you clearly when your shortcut can't be set up, and suggests another one if you use VoiceOver.
