@@ -41,8 +41,8 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         let shortcut = NSMenuItem(title: model.shortcutMenuTitle, action: nil, keyEquivalent: "")
         shortcut.isEnabled = false
         menu.addItem(shortcut)
-        if let failure = model.hotkeyFailure {
-            add(failure, to: menu, action: #selector(openSettings))
+        if let notice = model.shortcutMenuNotice {
+            add(notice, to: menu, action: #selector(openSettings))
         }
         if let warning = model.persistenceWarning {
             let warningItem = NSMenuItem(title: warning, action: nil, keyEquivalent: "")

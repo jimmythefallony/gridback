@@ -141,6 +141,12 @@ final class GridBackModel: ObservableObject {
         shortcutDecision.menuTitle
     }
 
+    /// The line under the shortcut in the menu. Nil when there is nothing extra to say.
+    /// A failed shortcut wins over the VoiceOver note. The menu item opens Settings.
+    var shortcutMenuNotice: String? {
+        shortcutDecision.menuNotice.title
+    }
+
     init(store: PersistenceStore? = nil) {
         let resolved = store ?? PersistenceStore(directoryURL: GridBackModel.supportDirectory())
         self.store = resolved

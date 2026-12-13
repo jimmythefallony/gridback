@@ -28,8 +28,43 @@ public enum ShortcutNotices {
         return "Control-Option is used by VoiceOver. You may want to choose another shortcut."
     }
 
+    /// Menu copy. Nil in the same cases as `voiceOverNote`, and shorter.
+    private static func menuVoiceOverNote(voiceOverEnabled: Bool, usesControlAndOption: Bool) -> String? {
+        guard voiceOverNote(
+            voiceOverEnabled: voiceOverEnabled,
+            usesControlAndOption: usesControlAndOption
+        ) != nil else {
+            return nil
+        }
+        return "Control-Option is used by VoiceOver. Choose another shortcut."
+    }
+
     public static func menuTitle(display: String) -> String {
         "Shortcut: \(display)"
+    }
+
+    /// The extra line under the shortcut in the menu bar menu.
+    ///
+    /// None when the shortcut is fine and the VoiceOver note would not show.
+    /// A registration error wins, so the VoiceOver line is left out. That is the
+    /// same rule as the first-run tip. A line that is present opens Settings.
+    public enum MenuNotice: Equatable, Sendable {
+        case none
+        case voiceOver(String)
+        case registrationFailure(String)
+
+        public var title: String? {
+            switch self {
+            case .none:
+                return nil
+            case .voiceOver(let title), .registrationFailure(let title):
+                return title
+            }
+        }
+
+        public var opensSettings: Bool {
+            title != nil
+        }
     }
 
     /// Menu and Settings copy for one observed state.
@@ -37,8 +72,10 @@ public enum ShortcutNotices {
         public var menuTitle: String
         /// Shown in Settings and in the menu. Nil when registration succeeded or has not been tried.
         public var registrationFailure: String?
-        /// Settings only.
+        /// Settings only. The menu uses `menuNotice`, which is shorter and yields to an error.
         public var voiceOverNote: String?
+        /// The one extra menu line, or none.
+        public var menuNotice: MenuNotice
 
         /// The menu item that shows `registrationFailure` opens Settings.
         public var menuFailureOpensSettings: Bool {
@@ -57,13 +94,25 @@ public enum ShortcutNotices {
         let failure = registrationStatus.flatMap { status in
             registrationFailure(shortcut: display, status: status)
         }
+        let menuNotice: MenuNotice
+        if let failure {
+            menuNotice = .registrationFailure(failure)
+        } else if let note = menuVoiceOverNote(
+            voiceOverEnabled: voiceOverEnabled,
+            usesControlAndOption: usesControlAndOption
+        ) {
+            menuNotice = .voiceOver(note)
+        } else {
+            menuNotice = .none
+        }
         return Decision(
             menuTitle: menuTitle(display: display),
             registrationFailure: failure,
             voiceOverNote: voiceOverNote(
                 voiceOverEnabled: voiceOverEnabled,
                 usesControlAndOption: usesControlAndOption
-            )
+            ),
+            menuNotice: menuNotice
         )
     }
 }

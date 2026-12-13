@@ -77,6 +77,115 @@ final class ShortcutNoticeTests: XCTestCase {
         XCTAssertNil(otherModifiers)
     }
 
+    func testMenuShowsNoExtraLine() {
+        let fine = ShortcutNotices.decide(
+            display: "⌥G",
+            registrationStatus: ShortcutNotices.registered,
+            voiceOverEnabled: false,
+            usesControlAndOption: false
+        )
+        XCTAssertEqual(fine.menuTitle, "Shortcut: ⌥G")
+        XCTAssertEqual(fine.menuNotice, .none)
+        XCTAssertNil(fine.menuNotice.title)
+        XCTAssertFalse(fine.menuNotice.opensSettings)
+
+        let voiceOverOff = ShortcutNotices.decide(
+            display: "⌃⌥G",
+            registrationStatus: ShortcutNotices.registered,
+            voiceOverEnabled: false,
+            usesControlAndOption: true
+        )
+        XCTAssertEqual(voiceOverOff.menuNotice, .none)
+
+        let otherModifiers = ShortcutNotices.decide(
+            display: "⌘G",
+            registrationStatus: nil,
+            voiceOverEnabled: true,
+            usesControlAndOption: false
+        )
+        XCTAssertEqual(otherModifiers.menuNotice, .none)
+    }
+
+    func testMenuShowsTheVoiceOverLineOnly() {
+        let registered = ShortcutNotices.decide(
+            display: "⌃⌥G",
+            registrationStatus: ShortcutNotices.registered,
+            voiceOverEnabled: true,
+            usesControlAndOption: true
+        )
+        XCTAssertEqual(registered.menuTitle, "Shortcut: ⌃⌥G")
+        XCTAssertEqual(
+            registered.menuNotice,
+            .voiceOver("Control-Option is used by VoiceOver. Choose another shortcut.")
+        )
+        XCTAssertEqual(
+            registered.menuNotice.title,
+            "Control-Option is used by VoiceOver. Choose another shortcut."
+        )
+        XCTAssertTrue(registered.menuNotice.opensSettings)
+        XCTAssertNil(registered.registrationFailure)
+        XCTAssertFalse(registered.menuFailureOpensSettings)
+        XCTAssertNotEqual(registered.menuNotice.title, registered.voiceOverNote)
+
+        let notTried = ShortcutNotices.decide(
+            display: "⌃⌥G",
+            registrationStatus: nil,
+            voiceOverEnabled: true,
+            usesControlAndOption: true
+        )
+        XCTAssertEqual(notTried.menuNotice, registered.menuNotice)
+    }
+
+    func testMenuShowsTheErrorLineOnly() {
+        let decision = ShortcutNotices.decide(
+            display: "⌘Space",
+            registrationStatus: ShortcutNotices.alreadyRegistered,
+            voiceOverEnabled: false,
+            usesControlAndOption: false
+        )
+        XCTAssertEqual(decision.menuTitle, "Shortcut: ⌘Space")
+        XCTAssertEqual(
+            decision.menuNotice,
+            .registrationFailure("Couldn't set up ⌘Space. Choose another shortcut.")
+        )
+        XCTAssertTrue(decision.menuNotice.opensSettings)
+        XCTAssertTrue(decision.menuFailureOpensSettings)
+        XCTAssertNil(decision.voiceOverNote)
+    }
+
+    func testMenuErrorWinsWhenVoiceOverAlsoApplies() {
+        let decision = ShortcutNotices.decide(
+            display: "⌃⌥G",
+            registrationStatus: ShortcutNotices.alreadyRegistered,
+            voiceOverEnabled: true,
+            usesControlAndOption: true
+        )
+        XCTAssertEqual(
+            decision.menuNotice,
+            .registrationFailure("Couldn't set up ⌃⌥G. Choose another shortcut.")
+        )
+        XCTAssertNotEqual(
+            decision.menuNotice,
+            .voiceOver("Control-Option is used by VoiceOver. Choose another shortcut.")
+        )
+        XCTAssertEqual(
+            decision.voiceOverNote,
+            "Control-Option is used by VoiceOver. You may want to choose another shortcut."
+        )
+        XCTAssertTrue(decision.menuNotice.opensSettings)
+
+        let otherError = ShortcutNotices.decide(
+            display: "⌃⌥H",
+            registrationStatus: -50,
+            voiceOverEnabled: true,
+            usesControlAndOption: true
+        )
+        XCTAssertEqual(
+            otherError.menuNotice,
+            .registrationFailure("Couldn't set up ⌃⌥H. Choose another shortcut.")
+        )
+    }
+
     func testFailureAndVoiceOverNoteCanBothShow() {
         let decision = ShortcutNotices.decide(
             display: "⌃⌥G",
@@ -113,6 +222,10 @@ final class ShortcutNoticeTests: XCTestCase {
         )
         XCTAssertEqual(decision.menuTitle, "Shortcut: ⌥G")
         XCTAssertEqual(decision.registrationFailure, "Couldn't set up ⌥G. Choose another shortcut.")
+        XCTAssertEqual(
+            decision.menuNotice,
+            .registrationFailure("Couldn't set up ⌥G. Choose another shortcut.")
+        )
         XCTAssertTrue(decision.menuFailureOpensSettings)
         XCTAssertNil(decision.voiceOverNote)
     }
