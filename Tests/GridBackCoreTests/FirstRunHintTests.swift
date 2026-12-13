@@ -93,6 +93,55 @@ final class FirstRunHintTests: XCTestCase {
         XCTAssertEqual(json[PersistedState.firstRunHintShownKey] as? Bool, true)
     }
 
+    func testOnlyClosingTheTipCountsAsShown() {
+        let closed = FirstRunHint.step(.userClosed, userDismissed: false)
+        XCTAssertEqual(closed, .finish)
+        XCTAssertTrue(FirstRunHint.persistsShown(closed))
+        XCTAssertEqual(FirstRunHint.step(.userClosed, userDismissed: true), .ignore)
+        XCTAssertFalse(FirstRunHint.persistsShown(.show))
+        XCTAssertFalse(FirstRunHint.persistsShown(.reshow))
+        XCTAssertFalse(FirstRunHint.persistsShown(.skip))
+    }
+
+    func testSpaceChangeShowsTheTipAgainWithoutClosingItForGood() {
+        let step = FirstRunHint.step(
+            .spaceChanged(popoverShowing: true, statusItemVisible: true),
+            userDismissed: false
+        )
+        XCTAssertEqual(step, .reshow)
+        XCTAssertFalse(FirstRunHint.persistsShown(step))
+        XCTAssertEqual(
+            FirstRunHint.step(
+                .spaceChanged(popoverShowing: true, statusItemVisible: true),
+                userDismissed: true
+            ),
+            .ignore
+        )
+    }
+
+    func testSpaceChangeSkipsAHiddenIconAndShowsWhenItReturns() {
+        XCTAssertEqual(
+            FirstRunHint.step(
+                .spaceChanged(popoverShowing: true, statusItemVisible: false),
+                userDismissed: false
+            ),
+            .skip
+        )
+        XCTAssertEqual(
+            FirstRunHint.step(
+                .spaceChanged(popoverShowing: false, statusItemVisible: false),
+                userDismissed: false
+            ),
+            .skip
+        )
+        let returned = FirstRunHint.step(
+            .spaceChanged(popoverShowing: false, statusItemVisible: true),
+            userDismissed: false
+        )
+        XCTAssertEqual(returned, .show)
+        XCTAssertFalse(FirstRunHint.persistsShown(returned))
+    }
+
     #if DEBUG
     func testDebugArgumentShowsTheHintAgain() {
         XCTAssertEqual(FirstRunHintDebug.launchArgument, "-GridBackShowFirstRunHint")

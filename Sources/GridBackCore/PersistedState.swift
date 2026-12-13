@@ -28,7 +28,7 @@ public struct PersistedState: Codable, Equatable, Sendable {
     /// True after the old Launchpad layout question has been answered. Missing from older files.
     public var launchpadImportAsked: Bool
     /// Nil when an older GridBack wrote the file. False after this version has saved
-    /// and the tip has not been shown. True once the tip has been shown.
+    /// and the person has not closed the tip. True once they have closed it.
     public var firstRunHintShown: Bool?
 
     public init(

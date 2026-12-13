@@ -6,7 +6,7 @@ import Foundation
 /// file. A brand-new install is a launch where that file was not already there.
 /// A file written by an older version has no `firstRunHintShown` key, so an
 /// update is not treated as new just because the flag is missing. This version
-/// writes the flag: false on the first save, true once the tip is on screen.
+/// writes the flag: false on the first save, true only after the person closes the tip.
 ///
 /// The tip is always the normal one. A shortcut that failed to register, or
 /// VoiceOver using Control-Option, still gets that tip. Settings and the menu
@@ -64,6 +64,43 @@ public enum FirstRunHint {
             changeButton: "Change…",
             doneButton: "Done"
         )
+    }
+
+    /// What happened while the person has not closed the tip.
+    public enum Moment: Equatable, Sendable {
+        /// Done, Escape, or the shortcut that closes the tip.
+        case userClosed
+        /// The active desktop changed. The popover window cannot move with it.
+        case spaceChanged(popoverShowing: Bool, statusItemVisible: Bool)
+    }
+
+    /// What the app should do. Only `.finish` is remembered for the next launch.
+    public enum Step: Equatable, Sendable {
+        case ignore
+        /// The icon is available and the tip is not up.
+        case show
+        /// Close quietly and show again under the icon. Not a dismissal.
+        case reshow
+        /// The icon is not on this desktop. Wait for the next change.
+        case skip
+        /// The person closed it. Write the flag and stop listening.
+        case finish
+    }
+
+    public static func step(_ moment: Moment, userDismissed: Bool) -> Step {
+        if userDismissed { return .ignore }
+        switch moment {
+        case .userClosed:
+            return .finish
+        case .spaceChanged(let popoverShowing, let statusItemVisible):
+            guard statusItemVisible else { return .skip }
+            return popoverShowing ? .reshow : .show
+        }
+    }
+
+    /// A Space change does not count. The tip comes back on a later launch until the person closes it.
+    public static func persistsShown(_ step: Step) -> Bool {
+        step == .finish
     }
 
     /// One delay, used for a single one-shot. Not a repeating timer.
