@@ -215,6 +215,14 @@
 			isa = PBXBuildFile;
 			fileRef = C0FFEE000000000000000003;
 		};
+		F7C3A1E92B4D48A0C6E5D702 /* PBXBuildFile */ = {
+			isa = PBXBuildFile;
+			fileRef = F7C3A1E92B4D48A0C6E5D701 /* SettingsHowToTests.swift */;
+		};
+		F7C3A1E92B4D48A0C6E5D704 /* PBXBuildFile */ = {
+			isa = PBXBuildFile;
+			fileRef = F7C3A1E92B4D48A0C6E5D703 /* SettingsHowToUITests.swift */;
+		};
 		C0FFEE000000000000000010 /* PBXBuildFile */ = {
 			isa = PBXBuildFile;
 			productRef = C0FFEE000000000000000011;
@@ -566,6 +574,18 @@
 			path = GridOpenCloseTests.swift;
 			sourceTree = "<group>";
 		};
+		F7C3A1E92B4D48A0C6E5D701 /* SettingsHowToTests.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = SettingsHowToTests.swift;
+			sourceTree = "<group>";
+		};
+		F7C3A1E92B4D48A0C6E5D703 /* SettingsHowToUITests.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = SettingsHowToUITests.swift;
+			sourceTree = "<group>";
+		};
 		BCFA14070C8F570C520EF850 /* Package.swift */ = {
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
@@ -726,6 +746,7 @@
 				A8C4E1B07D2F49A3B6C5D8E1,
 				B4E8C1A07F2D49A1B6C5D903,
 				C3F1A9E24B7D48E0A1C6D503,
+				F7C3A1E92B4D48A0C6E5D701,
 			);
 			path = GridBackCoreTests;
 			sourceTree = "<group>";
@@ -734,6 +755,7 @@
 			isa = PBXGroup;
 			children = (
 				C0FFEE000000000000000003,
+				F7C3A1E92B4D48A0C6E5D703,
 			);
 			path = GridBackUITests;
 			sourceTree = "<group>";
@@ -948,6 +970,7 @@
 				A8C4E1B07D2F49A3B6C5D8E2,
 				B4E8C1A07F2D49A1B6C5D904,
 				C3F1A9E24B7D48E0A1C6D504,
+				F7C3A1E92B4D48A0C6E5D702,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -956,6 +979,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				C0FFEE000000000000000004,
+				F7C3A1E92B4D48A0C6E5D704,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Settings now has a short How to use GridBack section, and Settings scrolls when there's a lot to show.
 - The menu bar menu now also suggests another shortcut when VoiceOver uses Control-Option.
 - The first-run tip now explains a shortcut that failed, suggests another one when VoiceOver is on, and sits in the centre of the screen when the menu bar icon is hidden.
 - The first-run tip now follows you when you switch desktops, and only goes away for good once you close it.
