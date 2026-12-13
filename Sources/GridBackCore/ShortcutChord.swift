@@ -59,6 +59,11 @@ public struct ShortcutChord: Codable, Equatable, Sendable {
     public var displayString: String {
         ShortcutFormatting.display(modifiers: carbonModifiers, keyLabel: keyLabel)
     }
+
+    /// The same shortcut, read as words. VoiceOver uses this instead of the symbols.
+    public var spokenString: String {
+        ShortcutFormatting.spoken(modifiers: carbonModifiers, keyLabel: keyLabel)
+    }
 }
 
 /// Why a key combination cannot be saved as the shortcut.
@@ -75,9 +80,24 @@ public enum ShortcutFormatting {
         if modifiers & ShortcutChord.optionModifier != 0 { text += "⌥" }
         if modifiers & ShortcutChord.shiftModifier != 0 { text += "⇧" }
         if modifiers & ShortcutChord.commandModifier != 0 { text += "⌘" }
-        let label = keyLabel.trimmingCharacters(in: .whitespacesAndNewlines)
-        text += label.isEmpty ? "?" : label
+        text += keyText(keyLabel)
         return text
+    }
+
+    /// Words in the same order as `display`. "Control-Option-G", not the symbol names.
+    public static func spoken(modifiers: UInt32, keyLabel: String) -> String {
+        var parts: [String] = []
+        if modifiers & ShortcutChord.controlModifier != 0 { parts.append("Control") }
+        if modifiers & ShortcutChord.optionModifier != 0 { parts.append("Option") }
+        if modifiers & ShortcutChord.shiftModifier != 0 { parts.append("Shift") }
+        if modifiers & ShortcutChord.commandModifier != 0 { parts.append("Command") }
+        parts.append(keyText(keyLabel))
+        return parts.joined(separator: "-")
+    }
+
+    private static func keyText(_ keyLabel: String) -> String {
+        let label = keyLabel.trimmingCharacters(in: .whitespacesAndNewlines)
+        return label.isEmpty ? "?" : label
     }
 
     /// Prefer a stable name for keys that don't have a useful character.

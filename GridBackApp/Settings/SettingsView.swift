@@ -4,8 +4,116 @@ import SwiftUI
 struct SettingsView: View {
     @ObservedObject var model: GridBackModel
     @ObservedObject var loginItem: LoginItemModel
+    @ObservedObject var chrome: SettingsChrome
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 14) {
+                        shortcutSection
+                        Divider()
+                        loginSection
+                        Divider()
+                        hapticSection
+                        Divider()
+                        launchpadSection
+                        if model.folderAccessReady {
+                            folderSection(
+                                place: model.folderAccessPlace.map {
+                                    FolderAccessStatusCopy.placePhrase($0, volumeKind: model.folderAccessVolumeKind)
+                                },
+                                status: FolderAccessStatusCopy.line(model.folderAccessStatus),
+                                detail: FolderAccessStatusCopy.detail(model.folderAccessStatus),
+                                hint: FolderAccessStatusCopy.hint(for: model.folderAccessStatus),
+                                action: FolderAccessStatusCopy.action(model.folderAccessStatus),
+                                busy: model.folderAccessBusy
+                            )
+                        } else if let folder = previewFolder {
+                            folderSection(
+                                place: folder.place,
+                                status: folder.status,
+                                detail: folder.detail,
+                                hint: folder.hint,
+                                action: .openPrivacySettings,
+                                busy: false
+                            )
+                        }
+
+                        if let note = model.quitNote {
+                            QuitNote(
+                                text: note,
+                                foreground: Color.secondary,
+                                background: Color.primary.opacity(0.08)
+                            )
+                            .id(model.quitNoteID)
+                        } else if let note = previewQuitNote {
+                            Text(note)
+                                .font(.callout)
+                                .foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+
+                        Divider()
+                        HowToUseSection(model: model)
+                    }
+                    .padding(24)
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
+                }
+                .scrollBounceBehavior(.basedOnSize)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .accessibilityIdentifier(SettingsFrame.scrollID)
+                .onAppear {
+                    revealRequestedSection(proxy)
+                }
+                .onChange(of: chrome.scrollToken) { _, _ in
+                    revealRequestedSection(proxy)
+                }
+            }
+
+            if let versionLine {
+                Text(versionLine)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 24)
+                    .padding(.bottom, 24)
+                    .accessibilityIdentifier(SettingsFrame.versionID)
+            }
+        }
+        .frame(
+            width: CGFloat(SettingsFrame.contentWidth),
+            height: chrome.contentHeight,
+            alignment: .topLeading
+        )
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(InterfaceIdentifiers.settings)
+        .onAppear {
+            loginItem.refresh()
+            model.refreshLaunchpadImportAvailability()
+        }
+    }
+
+    /// The requested section is scrolled into place without animation.
+    /// A second pass waits until the scroll view has a height.
+    private func revealRequestedSection(_ proxy: ScrollViewProxy) {
+        guard let sectionID = chrome.sectionID else { return }
+        scroll(proxy, to: sectionID)
+        DispatchQueue.main.async {
+            scroll(proxy, to: sectionID)
+        }
+    }
+
+    private func scroll(_ proxy: ScrollViewProxy, to sectionID: String) {
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            proxy.scrollTo(sectionID, anchor: .top)
+        }
+    }
+
+    private var shortcutSection: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text(String(localized: "Keyboard shortcut"))
                 .font(.headline)
@@ -14,14 +122,14 @@ struct SettingsView: View {
                 .accessibilityLabel(String(localized: "Current shortcut \(model.shortcut.displayString)"))
                 .accessibilityIdentifier(InterfaceIdentifiers.shortcut)
 
-            if let failure = model.hotkeyFailure {
+            if let failure = model.hotkeyFailure ?? previewHotkeyFailure {
                 Text(failure)
                     .font(.callout)
                     .foregroundStyle(.red)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            if let note = model.voiceOverShortcutNote {
+            if let note = model.voiceOverShortcutNote ?? previewVoiceOverNote {
                 Text(note)
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -47,9 +155,11 @@ struct SettingsView: View {
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+        }
+    }
 
-            Divider()
-
+    private var loginSection: some View {
+        VStack(alignment: .leading, spacing: 14) {
             Toggle(String(localized: "Start GridBack at login"), isOn: Binding(
                 get: { loginItem.state.isOn },
                 set: { loginItem.setEnabled($0) }
@@ -61,9 +171,14 @@ struct SettingsView: View {
                     .font(.callout)
                     .foregroundStyle(.red)
                     .fixedSize(horizontal: false, vertical: true)
+            } else if showsPreviewNotices {
+                Text(failureMessage(.couldNotTurnOn))
+                    .font(.callout)
+                    .foregroundStyle(.red)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
-            if loginItem.state.needsApproval {
+            if loginItem.state.needsApproval || showsPreviewNotices {
                 Text(String(localized: "macOS needs your approval in Login Items before GridBack will open at login."))
                     .font(.callout)
                     .foregroundStyle(.secondary)
@@ -73,108 +188,87 @@ struct SettingsView: View {
                 }
             }
 
-            if loginItem.state.notFound {
+            if loginItem.state.notFound || showsPreviewNotices {
                 Text(String(localized: "macOS can't use this copy of GridBack for login. Move GridBack into your Applications folder and open that copy, then try again."))
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
+        }
+    }
 
-            Divider()
+    private var hapticSection: some View {
+        Toggle(String(localized: "Trackpad feedback when making folders"), isOn: Binding(
+            get: { model.folderDropHaptic },
+            set: { model.setFolderDropHaptic($0) }
+        ))
+    }
 
-            Toggle(String(localized: "Trackpad feedback when making folders"), isOn: Binding(
-                get: { model.folderDropHaptic },
-                set: { model.setFolderDropHaptic($0) }
-            ))
-
-            Divider()
-
+    private var launchpadSection: some View {
+        VStack(alignment: .leading, spacing: 14) {
             Button(String(localized: "Import old Launchpad layout…")) {
                 model.importOldLaunchpadLayout()
             }
             .disabled(model.launchpadImportAvailability != .ready)
 
-            if let reason = model.launchpadImportAvailability.reason {
+            if let reason = model.launchpadImportAvailability.reason ?? previewLaunchpadReason {
                 Text(reason)
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
+        }
+    }
 
-            if model.folderAccessReady {
-                Divider()
-
-                Text(FolderAccessStatusCopy.rowTitle)
-                    .font(.headline)
-
-                if let place = model.folderAccessPlace {
-                    Text(FolderAccessStatusCopy.placePhrase(place, volumeKind: model.folderAccessVolumeKind))
-                        .font(.body)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-
-                HStack(alignment: .center, spacing: 12) {
-                    Text(FolderAccessStatusCopy.line(model.folderAccessStatus))
-                        .font(.body)
-                        .foregroundStyle(.primary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 8)
-                    if let action = FolderAccessStatusCopy.action(model.folderAccessStatus) {
-                        Button(FolderAccessStatusCopy.buttonTitle(action)) {
-                            switch action {
-                            case .allow:
-                                model.requestFolderAllow()
-                            case .askAgain:
-                                model.requestFolderAskAgain()
-                            case .openPrivacySettings:
-                                model.openFolderPrivacySettings()
-                            }
-                        }
-                        .disabled(model.folderAccessBusy)
-                    }
-                }
-
-                if let detail = FolderAccessStatusCopy.detail(model.folderAccessStatus) {
-                    Text(detail)
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-
-                if let hint = FolderAccessStatusCopy.hint(for: model.folderAccessStatus) {
-                    Text(hint)
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-
-            if let note = model.quitNote {
-                QuitNote(
-                    text: note,
-                    foreground: Color.secondary,
-                    background: Color.primary.opacity(0.08)
-                )
-                .id(model.quitNoteID)
-            }
-
-            Spacer(minLength: 0)
-
-            if let versionLine {
-                Text(versionLine)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .textSelection(.enabled)
+    private func folderSection(
+        place: String?,
+        status: String,
+        detail: String?,
+        hint: String?,
+        action: FolderAccessAction?,
+        busy: Bool
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Divider()
+            Text(FolderAccessStatusCopy.rowTitle)
+                .font(.headline)
+            if let place {
+                Text(place)
+                    .font(.body)
                     .fixedSize(horizontal: false, vertical: true)
             }
-        }
-        .padding(24)
-        .frame(width: 460, height: 780, alignment: .topLeading)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(InterfaceIdentifiers.settings)
-        .onAppear {
-            loginItem.refresh()
-            model.refreshLaunchpadImportAvailability()
+            HStack(alignment: .center, spacing: 12) {
+                Text(status)
+                    .font(.body)
+                    .foregroundStyle(.primary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 8)
+                if let action {
+                    Button(FolderAccessStatusCopy.buttonTitle(action)) {
+                        switch action {
+                        case .allow:
+                            model.requestFolderAllow()
+                        case .askAgain:
+                            model.requestFolderAskAgain()
+                        case .openPrivacySettings:
+                            model.openFolderPrivacySettings()
+                        }
+                    }
+                    .disabled(busy)
+                }
+            }
+            if let detail {
+                Text(detail)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if let hint {
+                Text(hint)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 
@@ -193,5 +287,108 @@ struct SettingsView: View {
         case .couldNotTurnOff:
             return String(localized: "GridBack couldn't turn off start at login.")
         }
+    }
+
+    private struct PreviewFolder {
+        var place: String
+        var status: String
+        var detail: String
+        var hint: String
+    }
+
+    /// True only for a debug launch that asks to show every optional notice.
+    private var showsPreviewNotices: Bool {
+        #if DEBUG
+        SettingsNoticesPreview.isEnabled(arguments: ProcessInfo.processInfo.arguments)
+        #else
+        false
+        #endif
+    }
+
+    private var previewHotkeyFailure: String? {
+        #if DEBUG
+        showsPreviewNotices ? SettingsNoticesPreview.sample.hotkeyFailure : nil
+        #else
+        nil
+        #endif
+    }
+
+    private var previewVoiceOverNote: String? {
+        #if DEBUG
+        showsPreviewNotices ? SettingsNoticesPreview.sample.voiceOverNote : nil
+        #else
+        nil
+        #endif
+    }
+
+    private var previewLaunchpadReason: String? {
+        #if DEBUG
+        showsPreviewNotices ? SettingsNoticesPreview.sample.launchpadReason : nil
+        #else
+        nil
+        #endif
+    }
+
+    private var previewFolder: PreviewFolder? {
+        #if DEBUG
+        guard showsPreviewNotices else { return nil }
+        let sample = SettingsNoticesPreview.sample
+        return PreviewFolder(
+            place: sample.folderPlace,
+            status: sample.folderStatus,
+            detail: sample.folderDetail,
+            hint: sample.folderHint
+        )
+        #else
+        return nil
+        #endif
+    }
+
+    private var previewQuitNote: String? {
+        #if DEBUG
+        showsPreviewNotices ? SettingsNoticesPreview.sample.quitNote : nil
+        #else
+        nil
+        #endif
+    }
+}
+
+/// Window height, and a section id to scroll into view.
+final class SettingsChrome: ObservableObject {
+    @Published var contentHeight: CGFloat = CGFloat(SettingsFrame.preferredContentHeight)
+    /// Accessibility id inside the scroll view. Nil leaves the scroll position alone.
+    @Published var sectionID: String?
+    /// Bumps when a section should be revealed, including when the window is already open.
+    @Published private(set) var scrollToken = 0
+
+    func reveal(_ sectionID: String?) {
+        self.sectionID = sectionID
+        guard sectionID != nil else { return }
+        scrollToken += 1
+    }
+}
+
+/// One heading and one element per line. The shortcut line reads `model.shortcut`.
+private struct HowToUseSection: View {
+    @ObservedObject var model: GridBackModel
+
+    var body: some View {
+        let lines = HowToUseGridBack.lines(shortcut: model.shortcut)
+        VStack(alignment: .leading, spacing: 14) {
+            Text(HowToUseGridBack.heading)
+                .font(.headline)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier(HowToUseGridBack.sectionID)
+                .id(HowToUseGridBack.sectionID)
+            ForEach(Array(lines.enumerated()), id: \.offset) { index, line in
+                Text(line.text)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityLabel(line.accessibilityLabel)
+                    .gridAccessibilityIdentifier(index == 0 ? HowToUseGridBack.shortcutLineID : nil)
+            }
+        }
+        .accessibilityElement(children: .contain)
     }
 }

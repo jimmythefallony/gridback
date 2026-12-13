@@ -7,37 +7,76 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
     private var model: GridBackModel?
     private var monitor: Any?
     private var settingsWindow: NSWindow?
+    private let chrome = SettingsChrome()
     /// Settings became key, or was shown again. The folder line refreshes from here, not from the view.
     var onNeedsRefresh: (() -> Void)?
     private let log = Logger(subsystem: "com.jimmythefallony.GridBack", category: "settings")
 
-    func show(model: GridBackModel, loginItem: LoginItemModel) {
+    /// `sectionID` scrolls that part of Settings into view. Nil leaves the scroll position alone.
+    func show(model: GridBackModel, loginItem: LoginItemModel, sectionID: String? = nil) {
         self.model = model
         loginItem.refresh()
         model.refreshLaunchpadImportAvailability()
+        chrome.reveal(sectionID)
         if settingsWindow == nil {
-            let hosting = NSHostingController(rootView: SettingsView(model: model, loginItem: loginItem))
+            let hosting = NSHostingController(
+                rootView: SettingsView(model: model, loginItem: loginItem, chrome: chrome)
+            )
             let window = NSWindow(contentViewController: hosting)
             window.title = String(localized: "GridBack Settings")
             window.styleMask = [.titled, .closable]
             window.isReleasedWhenClosed = false
             window.delegate = self
-            window.setContentSize(NSSize(width: 460, height: 780))
             // A floating window would cover System Settings after the privacy link.
             window.level = .normal
             settingsWindow = window
         }
+        fitToScreen()
         NSApp.unhide(nil)
         // Cooperative activate() is sometimes declined for an accessory app, so
         // this normal-level window would stay behind the frontmost app. The
         // grid uses the same call.
         NSApp.activate(ignoringOtherApps: true)
         settingsWindow?.center()
+        fitToScreen()
         settingsWindow?.makeKeyAndOrderFront(nil)
         onNeedsRefresh?()
         logShowFront(pass: "now")
         DispatchQueue.main.async { [weak self] in
             self?.logShowFront(pass: "next")
+        }
+    }
+
+    /// Keeps the window within the usable screen. A tall screen stays at the preferred size.
+    private func fitToScreen() {
+        guard let window = settingsWindow else { return }
+        let screen = window.screen ?? NSScreen.main ?? NSScreen.screens.first
+        let titleBar = Double(window.frameRect(forContentRect: .zero).height)
+        // Without a screen, keep the preferred height. A real screen can make it shorter.
+        let usableHeight = screen.map { Double($0.visibleFrame.height) }
+            ?? (SettingsFrame.preferredContentHeight + titleBar + SettingsFrame.screenMargin)
+        let height = SettingsFrame.contentHeight(usableHeight: usableHeight, titleBarHeight: titleBar)
+        chrome.contentHeight = CGFloat(height)
+        window.setContentSize(NSSize(
+            width: CGFloat(SettingsFrame.contentWidth),
+            height: CGFloat(height)
+        ))
+        guard let visible = screen?.visibleFrame else { return }
+        var frame = window.frame
+        if frame.maxX > visible.maxX {
+            frame.origin.x -= frame.maxX - visible.maxX
+        }
+        if frame.minX < visible.minX {
+            frame.origin.x = visible.minX
+        }
+        if frame.maxY > visible.maxY {
+            frame.origin.y -= frame.maxY - visible.maxY
+        }
+        if frame.minY < visible.minY {
+            frame.origin.y = visible.minY
+        }
+        if frame != window.frame {
+            window.setFrame(frame, display: window.isVisible)
         }
     }
 
@@ -54,6 +93,10 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
 
     func windowDidBecomeKey(_ notification: Notification) {
         onNeedsRefresh?()
+    }
+
+    func windowDidChangeScreen(_ notification: Notification) {
+        fitToScreen()
     }
 
     func windowWillClose(_ notification: Notification) {

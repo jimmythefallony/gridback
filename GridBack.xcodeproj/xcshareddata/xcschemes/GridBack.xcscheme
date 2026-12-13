@@ -84,6 +84,10 @@
             argument = "-GridBackShowFirstRunHint YES"
             isEnabled = "NO">
          </CommandLineArgument>
+         <CommandLineArgument
+            argument = "-GridBackShowAllSettingsNotices YES"
+            isEnabled = "NO">
+         </CommandLineArgument>
       </CommandLineArguments>
    </LaunchAction>
    <ProfileAction

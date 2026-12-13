@@ -1,3 +1,4 @@
+import GridBackCore
 import SwiftUI
 
 /// Names UI tests use to find controls. They are not shown on screen.
@@ -5,6 +6,10 @@ enum InterfaceIdentifiers {
     static let grid = "grid"
     static let search = "search"
     static let settings = "settings"
+    static let settingsScroll = SettingsFrame.scrollID
+    static let settingsVersion = SettingsFrame.versionID
+    static let howToUse = HowToUseGridBack.sectionID
+    static let howToShortcut = HowToUseGridBack.shortcutLineID
     static let shortcut = "shortcut"
     static let firstRunHint = "firstRunHint"
     static let firstRunHintSecondary = "firstRunHintSecondary"
