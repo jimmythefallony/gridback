@@ -2,13 +2,15 @@
 
 ## Unreleased
 
-- You can now open the how-to straight from the menu bar menu.
+## v0.6.0 (2026-12-14)
+
+- New users now see a short tip showing how to open GridBack, and can check or change the shortcut right away.
 - Settings now has a short How to use GridBack section, and Settings scrolls when there's a lot to show.
-- The menu bar menu now also suggests another shortcut when VoiceOver uses Control-Option.
+- You can now open the how-to straight from the menu bar menu.
+- GridBack now tells you clearly when your shortcut can't be set up, and suggests another one if you use VoiceOver.
 - The first-run tip now explains a shortcut that failed, suggests another one when VoiceOver is on, and sits in the centre of the screen when the menu bar icon is hidden.
 - The first-run tip now follows you when you switch desktops, and only goes away for good once you close it.
-- New users now see a short tip showing how to open GridBack, and can check or change the shortcut right away.
-- GridBack now tells you clearly when your shortcut can't be set up, and suggests another one if you use VoiceOver.
+- The menu bar menu now also suggests another shortcut when VoiceOver uses Control-Option.
 - Settings now shows which version of GridBack you're running.
 
 ## v0.5.0 (2026-12-07)

@@ -8,7 +8,7 @@
 
 GridBack is a free menu-bar app for Mac. It opens a full-screen grid of your apps, so you can see them, keep them in the order you like, and click one to open it.
 
-This is version 0.5.0. It is open source, and it is not a finished product.
+This is version 0.6.0. It is open source, and it is not a finished product.
 
 ## Privacy
 
@@ -34,10 +34,12 @@ To read a summary of those numbers, run ./scripts/perf-report.sh.
 
 These were checked on a real Mac running macOS 27, built with Xcode 27.2.
 
-- A grid icon sits in the menu bar. Click it for **Open GridBack**, **Settings…**, and **Quit GridBack**.
+- A grid icon sits in the menu bar. Click it for **Open GridBack**, **Settings…**, **How to use GridBack…**, and **Quit GridBack**.
 - To quit, press Command-Q twice, or choose **Quit GridBack** from the menu-bar icon.
 - The shortcut is **Control-Option-G**. It works while another app is in front. The same shortcut closes the grid. You can change it in Settings.
+- The first time GridBack runs, a short tip shows how to open it. You can check or change the shortcut right away.
 - Settings has **Start GridBack at login**. It is off until you turn it on. When you log in, GridBack stays in the menu bar and does not open the grid. Settings also has **Trackpad feedback when making folders**. It is on until you turn it off.
+- Settings has a short **How to use GridBack** section, shows which version you're running, and scrolls when there's a lot to show.
 - Type to search for an app. Search also finds an app that is inside a folder, and clicking the result opens that app. Command-A, C, V, X and Z work in the search field.
 - Escape clears the search. If a folder is open, the next Escape closes the folder. One more Escape closes the grid.
 - Click an app to open it.
@@ -96,7 +98,7 @@ Uninstalling does not turn off Start at login. Remove GridBack in **System Setti
 
 ### Download the zip
 
-1. Open the [GitHub Releases](https://github.com/jimmythefallony/gridback/releases) page for this project and download **GridBack-v0.5.0.zip**.
+1. Open the [GitHub Releases](https://github.com/jimmythefallony/gridback/releases) page for this project and download **GridBack-v0.6.0.zip**.
 2. Unzip it.
 3. Move **GridBack.app** into your Applications folder.
 
