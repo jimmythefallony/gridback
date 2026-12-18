@@ -18,6 +18,8 @@ struct SettingsView: View {
                         hapticSection
                         Divider()
                         launchpadSection
+                        Divider()
+                        layoutFileSection
                         if model.folderAccessReady {
                             folderSection(
                                 place: model.folderAccessPlace.map {
@@ -203,6 +205,32 @@ struct SettingsView: View {
             get: { model.folderDropHaptic },
             set: { model.setFolderDropHaptic($0) }
         ))
+    }
+
+    private var layoutFileSection: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text(String(localized: "Your layout"))
+                .font(.headline)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier(InterfaceIdentifiers.layoutFileHeading)
+            HStack(spacing: 10) {
+                Button(String(localized: "Export layout…")) {
+                    model.exportLayout()
+                }
+                .accessibilityLabel(String(localized: "Export layout"))
+                .accessibilityIdentifier(InterfaceIdentifiers.exportLayout)
+                Button(String(localized: "Restore layout…")) {
+                    model.restoreLayout()
+                }
+                .accessibilityLabel(String(localized: "Restore layout"))
+                .accessibilityIdentifier(InterfaceIdentifiers.restoreLayout)
+            }
+            Text(String(localized: "Save your layout to a file, or bring a saved layout back. GridBack names any app from that file that isn't on this Mac."))
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier(InterfaceIdentifiers.layoutFileNote)
+        }
     }
 
     private var launchpadSection: some View {
