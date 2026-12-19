@@ -152,7 +152,7 @@
     <p class="hero-brew-label" id="hero-brew-label">Or use Homebrew</p>
     <div class="cmd">
       <pre tabindex="0" aria-labelledby="hero-brew-label"><code>brew install --cask jimmythefallony/gridback/gridback</code></pre>
-      <button type="button" class="copy" data-copy="brew install --cask jimmythefallony/gridback/gridback" aria-label="Copy Homebrew install command" hidden>Copy</button>
+      <button type="button" class="copy" data-copy="brew install --cask jimmythefallony/gridback/gridback" title="Copy" aria-label="Copy Homebrew command" hidden><svg class="icon-copy" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.8A1.3 1.3 0 0 0 9.2 2.5H3.8A1.3 1.3 0 0 0 2.5 3.8v5.4A1.3 1.3 0 0 0 3.8 10.5H5.5"/></svg><svg class="icon-check" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" hidden><path d="M3.2 8.2 6.4 11.4 12.8 4.6"/></svg></button>
     </div>
   </div>
   <p class="fine">Free · Apple silicon · macOS 26 or later · Version 0.6.0</p>
@@ -248,7 +248,7 @@
       <p>On an Apple silicon Mac with Homebrew, run:</p>
       <div class="cmd">
         <pre tabindex="0"><code>brew install --cask jimmythefallony/gridback/gridback</code></pre>
-        <button type="button" class="copy" data-copy="brew install --cask jimmythefallony/gridback/gridback" aria-label="Copy Homebrew install command" hidden>Copy</button>
+        <button type="button" class="copy" data-copy="brew install --cask jimmythefallony/gridback/gridback" title="Copy" aria-label="Copy Homebrew command" hidden><svg class="icon-copy" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.8A1.3 1.3 0 0 0 9.2 2.5H3.8A1.3 1.3 0 0 0 2.5 3.8v5.4A1.3 1.3 0 0 0 3.8 10.5H5.5"/></svg><svg class="icon-check" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" hidden><path d="M3.2 8.2 6.4 11.4 12.8 4.6"/></svg></button>
       </div>
       <p>The first time you open GridBack, choose Open Anyway in System Settings &gt; Privacy &amp; Security. Homebrew does not remove that warning.</p>
     </details>
@@ -268,7 +268,7 @@
         <h3>Or use Homebrew</h3>
         <div class="cmd">
           <pre tabindex="0"><code>brew install --cask jimmythefallony/gridback/gridback</code></pre>
-          <button type="button" class="copy" data-copy="brew install --cask jimmythefallony/gridback/gridback" aria-label="Copy Homebrew install command" hidden>Copy</button>
+          <button type="button" class="copy" data-copy="brew install --cask jimmythefallony/gridback/gridback" title="Copy" aria-label="Copy Homebrew command" hidden><svg class="icon-copy" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.8A1.3 1.3 0 0 0 9.2 2.5H3.8A1.3 1.3 0 0 0 2.5 3.8v5.4A1.3 1.3 0 0 0 3.8 10.5H5.5"/></svg><svg class="icon-check" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" hidden><path d="M3.2 8.2 6.4 11.4 12.8 4.6"/></svg></button>
         </div>
       </div>
       <div class="box">
@@ -324,19 +324,24 @@
     }
     return Promise.resolve(fallbackCopy(text));
   }
+  function setCopied(button, copied) {
+    button.querySelector(".icon-copy").hidden = copied;
+    button.querySelector(".icon-check").hidden = !copied;
+    button.title = copied ? "Copied" : "Copy";
+    button.setAttribute("aria-label", copied ? "Copied" : "Copy Homebrew command");
+    button.classList.toggle("is-copied", copied);
+  }
   buttons.forEach(function (button) {
     button.hidden = false;
     var timer = 0;
     button.addEventListener("click", function () {
       var text = button.getAttribute("data-copy") || "";
       copyText(text).then(function (ok) {
-        button.textContent = ok ? "Copied" : "Copy";
-        button.setAttribute("aria-label", ok ? "Copied" : "Copy Homebrew install command");
-        if (status) status.textContent = ok ? "Copied Homebrew install command." : "Could not copy the Homebrew install command.";
+        setCopied(button, ok);
+        if (status) status.textContent = ok ? "Copied Homebrew command." : "Could not copy the Homebrew command.";
         window.clearTimeout(timer);
         timer = window.setTimeout(function () {
-          button.textContent = "Copy";
-          button.setAttribute("aria-label", "Copy Homebrew install command");
+          setCopied(button, false);
           if (status) status.textContent = "";
         }, 2000);
       });
