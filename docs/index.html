@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>GridBack: a free, open-source Launchpad replacement for Mac</title>
+<meta name="description" content="GridBack is a free, open-source Launchpad replacement for Apple silicon Macs with macOS 26 or later. Version 0.6.0 opens a grid of your apps from a shortcut.">
+<meta property="og:title" content="GridBack: a free, open-source Launchpad replacement for Mac">
+<meta property="og:description" content="GridBack is a free, open-source Launchpad replacement for Apple silicon Macs with macOS 26 or later. Version 0.6.0 opens a grid of your apps from a shortcut.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://raw.githubusercontent.com/jimmythefallony/gridback/main/docs/images/gridback-folders.png">
+<link rel="icon" href="images/gridback-icon.png">
+<link rel="alternate" type="text/plain" href="llms.txt" title="Plain-text summary for AI agents">
+<link rel="stylesheet" href="style.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://github.com/jimmythefallony/gridback#app",
+      "name": "GridBack",
+      "applicationCategory": "UtilitiesApplication",
+      "operatingSystem": "macOS 26 or later",
+      "processorRequirements": "Apple silicon",
+      "softwareRequirements": "Apple silicon Mac with macOS 26 or later",
+      "softwareVersion": "0.6.0",
+      "description": "GridBack is a free, open-source Launchpad replacement for Apple silicon Macs running macOS 26 or later. It opens a full-screen grid of your apps from a keyboard shortcut.",
+      "url": "https://github.com/jimmythefallony/gridback",
+      "downloadUrl": "https://github.com/jimmythefallony/gridback/releases/download/v0.6.0/GridBack-v0.6.0.zip",
+      "installUrl": "https://github.com/jimmythefallony/gridback/releases/latest",
+      "license": "https://github.com/jimmythefallony/gridback/blob/main/LICENSE",
+      "isAccessibleForFree": true,
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      "author": {
+        "@type": "Person",
+        "name": "JimmyTheFallony",
+        "url": "https://github.com/jimmythefallony"
+      },
+      "screenshot": [
+        {
+          "@type": "ImageObject",
+          "contentUrl": "https://raw.githubusercontent.com/jimmythefallony/gridback/main/docs/images/gridback-folders.png",
+          "description": "GridBack open on a Mac: a grid of app icons with names underneath, two folders named Apple_stuff and Mixed, a search field at the top and page dots at the bottom, over a blurred warm wallpaper."
+        },
+        {
+          "@type": "ImageObject",
+          "contentUrl": "https://raw.githubusercontent.com/jimmythefallony/gridback/main/docs/images/gridback-grid.png",
+          "description": "A full page of apps in GridBack, with a search field at the top and page arrows and dots at the bottom, over a dark blurred background."
+        },
+        {
+          "@type": "ImageObject",
+          "contentUrl": "https://raw.githubusercontent.com/jimmythefallony/gridback/main/docs/images/gridback-folder-open.png",
+          "description": "A GridBack folder named Apple_stuff open over a blurred warm wallpaper, showing Disk Utility, Dictionary, iPhone Mirroring and Games."
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://github.com/jimmythefallony/gridback#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Is GridBack free?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. It is released under the MIT licence. There is no account, no paid tier and nothing to sign up for."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why does macOS say it can't verify the developer?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "GridBack is ad-hoc signed and not notarized yet, so that warning is expected the first time you open a downloaded copy. It runs with Apple's Hardened Runtime. In System Settings, go to Privacy & Security and choose Open Anyway. The button stays for about an hour after you try to open the app. Confirm with your password or Touch ID. Homebrew does not remove that warning. Step-by-step instructions are in the README. They follow Apple's guide, Safely open apps on your Mac."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What Mac do I need?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "An Apple silicon Mac running macOS 26 or later. GridBack is not built for Intel Macs."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does it import my old Launchpad layout?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. On first start, GridBack can bring in your old Launchpad layout, including folders, when it finds one whose apps are still installed. You can also do it later from Settings. Doing it later replaces the current layout after GridBack saves a backup. If no old layout is found, you arrange a fresh grid, and GridBack remembers your pages and folders."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What happens the first time GridBack runs?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "A short tip shows how to open the grid, and you can check or change the shortcut right away. The tip stays until you close it, including when you switch desktops. If an old Launchpad layout is found, GridBack asks about that first. If the shortcut cannot be set up, or VoiceOver is using Control-Option, GridBack says so and suggests another shortcut."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Where is How to use GridBack?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Settings has a short How to use GridBack section, and the menu-bar icon can open it. It covers the shortcut, search, closing the grid, making a folder, changing pages, and quitting. Settings also shows which version you are running."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I install GridBack with Homebrew?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "On an Apple silicon Mac with Homebrew, run: brew install --cask jimmythefallony/gridback/gridback. The first time you open GridBack, choose Open Anyway in System Settings > Privacy & Security. Homebrew does not remove that warning."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav">
+  <div class="nav-in">
+    <a class="brand" href="#top"><img src="images/gridback-icon.png" alt="" width="28" height="28"><span>GridBack</span></a>
+    <nav aria-label="Main">
+      <a href="#features">Features</a>
+      <a href="#faq">FAQ</a>
+      <a href="#download">Download</a>
+      <a href="https://github.com/jimmythefallony/gridback">GitHub</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+<section class="hero" id="top" aria-labelledby="hero-h">
+  <img class="hero-icon" src="images/gridback-icon.png" alt="" width="96" height="96">
+  <h1 id="hero-h">Your apps, back in a grid.</h1>
+  <p class="sub">GridBack is a free, open-source Launchpad replacement for macOS 26 and later. Press a shortcut, see all your apps, click one.</p>
+  <p class="cta">
+    <a class="btn btn-primary" href="https://github.com/jimmythefallony/gridback/releases/download/v0.6.0/GridBack-v0.6.0.zip">Download for Mac</a>
+    <a class="btn btn-link" href="https://github.com/jimmythefallony/gridback">View on GitHub <span aria-hidden="true">›</span></a>
+  </p>
+  <div class="hero-brew">
+    <p class="hero-brew-label" id="hero-brew-label">Or use Homebrew</p>
+    <div class="cmd">
+      <pre tabindex="0" aria-labelledby="hero-brew-label"><code>brew install --cask jimmythefallony/gridback/gridback</code></pre>
+      <button type="button" class="copy" data-copy="brew install --cask jimmythefallony/gridback/gridback" title="Copy" aria-label="Copy Homebrew command" hidden><svg class="icon-copy" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.8A1.3 1.3 0 0 0 9.2 2.5H3.8A1.3 1.3 0 0 0 2.5 3.8v5.4A1.3 1.3 0 0 0 3.8 10.5H5.5"/></svg><svg class="icon-check" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" hidden><path d="M3.2 8.2 6.4 11.4 12.8 4.6"/></svg></button>
+    </div>
+  </div>
+  <p class="fine">Free · Apple silicon · macOS 26 or later · Version 0.6.0</p>
+  <figure class="shot hero-shot">
+    <img src="images/gridback-folders.png" width="2000" height="1169"
+      alt="GridBack open on a Mac: a grid of app icons with names underneath, two folders named Apple_stuff and Mixed, a search field at the top and page dots at the bottom, over a blurred warm wallpaper.">
+  </figure>
+</section>
+<section class="pitch" aria-labelledby="pitch-h">
+  <h2 id="pitch-h">Launchpad was a simple idea.</h2>
+  <p>All your apps on one screen, in the order you chose. macOS 26 replaced it. GridBack does that one job again, and little else. It waits in the menu bar until you call it.</p>
+</section>
+<section class="motion" aria-labelledby="motion-h">
+  <h2 id="motion-h">Swipe between pages. Type to find an app.</h2>
+  <p>Change pages with a two-finger swipe, the arrow keys, or the arrows on the screen. A quick flick settles on the next page. Start typing and the grid narrows down, including apps that are inside folders.</p>
+  <figure class="shot">
+    <img src="images/gridback-grid.png" width="2000" height="1293" loading="lazy"
+      alt="A full page of apps in GridBack, with a search field at the top and page arrows and dots at the bottom, over a dark blurred background.">
+  </figure>
+</section>
+<section class="spot" aria-labelledby="spot-h">
+  <h2 id="spot-h">Folders that open where you are.</h2>
+  <p>A folder grows out of its tile and shrinks back when you close it. With Reduce Motion on, it simply opens and closes.</p>
+  <figure class="shot spot-img">
+    <img src="images/gridback-folder-open.png" width="2000" height="1170" loading="lazy"
+      alt="A GridBack folder named Apple_stuff open over a blurred warm wallpaper, showing Disk Utility, Dictionary, iPhone Mirroring and Games.">
+  </figure>
+</section>
+<section class="features" id="features" aria-labelledby="features-h">
+  <h2 id="features-h">What it does</h2>
+  <ul class="feature-list">
+    <li class="feature">
+      <span class="ficon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/></svg></span>
+      <h3>Opens with a shortcut</h3>
+      <p>Press Control-Option-G from any app to see every app on one screen. Press it again to close. The first time GridBack runs, a short tip lets you check or change that shortcut. Settings has a short How to use GridBack section, and the menu-bar icon can open it.</p>
+    </li>
+    <li class="feature">
+      <span class="ficon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></span>
+      <h3>Type to search</h3>
+      <p>Start typing and the grid narrows down. Search also finds apps that are inside folders. Click a result to open that app.</p>
+    </li>
+    <li class="feature">
+      <span class="ficon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.2h7a2 2 0 0 1 2 2v7.3a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg></span>
+      <h3>Folders you make yourself</h3>
+      <p>Drop one app on another and rest there briefly to make a folder. Click its name to rename it. Drag apps in and out. A folder left with one app becomes that app again.</p>
+    </li>
+    <li class="feature">
+      <span class="ficon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3l-2.6 2.6M12 3l2.6 2.6M12 21l-2.6-2.6M12 21l2.6-2.6M3 12l2.6-2.6M3 12l2.6 2.6M21 12l-2.6-2.6M21 12l-2.6 2.6"/></svg></span>
+      <h3>Your order stays put</h3>
+      <p>Drag apps into the order you like, or to the edge of the screen to move them to another page. GridBack remembers your pages and folders. It can also bring in an old Launchpad layout, including folders, on first start or later from Settings.</p>
+    </li>
+    <li class="feature">
+      <span class="ficon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.7"/><path d="m4.5 18 5-5 3.5 3.5 2.5-2.5 4 4"/></svg></span>
+      <h3>Your wallpaper, blurred</h3>
+      <p>The grid sits on a blurred copy of your wallpaper. If GridBack can't read it, you get a plain Light or Dark background instead.</p>
+    </li>
+    <li class="feature">
+      <span class="ficon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg></span>
+      <h3>Private by design</h3>
+      <p>No account, no tracking, nothing leaves your Mac. Among your personal files, GridBack only opens your wallpaper image, and it asks first when that image is in a protected folder. Speed and memory numbers for troubleshooting stay on your Mac.</p>
+    </li>
+  </ul>
+</section>
+<section class="faq" id="faq" aria-labelledby="faq-h">
+  <h2 id="faq-h">Questions you might have</h2>
+  <div class="faq-list">
+    <details>
+      <summary><h3>Is GridBack free?</h3></summary>
+      <p>Yes. It is released under the MIT licence. There is no account, no paid tier and nothing to sign up for.</p>
+    </details>
+    <details>
+      <summary><h3>Why does macOS say it can't verify the developer?</h3></summary>
+      <p>GridBack is ad-hoc signed and not notarized yet, so that warning is expected the first time you open a downloaded copy. It runs with Apple's Hardened Runtime. In System Settings, go to Privacy &amp; Security and choose Open Anyway. The button stays for about an hour after you try to open the app. Confirm with your password or Touch ID. Homebrew does not remove that warning. <a href="https://github.com/jimmythefallony/gridback#install">Step-by-step instructions are in the README.</a> They follow <a href="https://support.apple.com/en-us/102445">Apple's guide, Safely open apps on your Mac</a>.</p>
+    </details>
+    <details>
+      <summary><h3>What Mac do I need?</h3></summary>
+      <p>An Apple silicon Mac running macOS 26 or later. GridBack is not built for Intel Macs.</p>
+    </details>
+    <details>
+      <summary><h3>Does it import my old Launchpad layout?</h3></summary>
+      <p>Yes. On first start, GridBack can bring in your old Launchpad layout, including folders, when it finds one whose apps are still installed. You can also do it later from Settings. Doing it later replaces the current layout after GridBack saves a backup. If no old layout is found, you arrange a fresh grid, and GridBack remembers your pages and folders.</p>
+    </details>
+    <details>
+      <summary><h3>What happens the first time GridBack runs?</h3></summary>
+      <p>A short tip shows how to open the grid, and you can check or change the shortcut right away. The tip stays until you close it, including when you switch desktops. If an old Launchpad layout is found, GridBack asks about that first. If the shortcut cannot be set up, or VoiceOver is using Control-Option, GridBack says so and suggests another shortcut.</p>
+    </details>
+    <details>
+      <summary><h3>Where is How to use GridBack?</h3></summary>
+      <p>Settings has a short How to use GridBack section, and the menu-bar icon can open it. It covers the shortcut, search, closing the grid, making a folder, changing pages, and quitting. Settings also shows which version you are running.</p>
+    </details>
+    <details>
+      <summary><h3>How do I install GridBack with Homebrew?</h3></summary>
+      <p>On an Apple silicon Mac with Homebrew, run:</p>
+      <div class="cmd">
+        <pre tabindex="0"><code>brew install --cask jimmythefallony/gridback/gridback</code></pre>
+        <button type="button" class="copy" data-copy="brew install --cask jimmythefallony/gridback/gridback" title="Copy" aria-label="Copy Homebrew command" hidden><svg class="icon-copy" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.8A1.3 1.3 0 0 0 9.2 2.5H3.8A1.3 1.3 0 0 0 2.5 3.8v5.4A1.3 1.3 0 0 0 3.8 10.5H5.5"/></svg><svg class="icon-check" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" hidden><path d="M3.2 8.2 6.4 11.4 12.8 4.6"/></svg></button>
+      </div>
+      <p>The first time you open GridBack, choose Open Anyway in System Settings &gt; Privacy &amp; Security. Homebrew does not remove that warning.</p>
+    </details>
+  </div>
+</section>
+<section class="download" id="download" aria-labelledby="download-h">
+  <div class="download-in">
+    <h2 id="download-h">Download GridBack</h2>
+    <p class="lead">Version 0.6.0. Free, for Apple silicon Macs with macOS 26 or later.</p>
+    <p class="cta"><a class="btn btn-primary" href="https://github.com/jimmythefallony/gridback/releases/download/v0.6.0/GridBack-v0.6.0.zip">Download GridBack 0.6.0</a></p>
+    <p class="release-links">
+      <a href="https://github.com/jimmythefallony/gridback/releases/download/v0.6.0/GridBack-v0.6.0.zip">GridBack-v0.6.0.zip</a>
+      <a href="https://github.com/jimmythefallony/gridback/releases/latest">Latest release</a>
+    </p>
+    <div class="two">
+      <div class="box">
+        <h3>Or use Homebrew</h3>
+        <div class="cmd">
+          <pre tabindex="0"><code>brew install --cask jimmythefallony/gridback/gridback</code></pre>
+          <button type="button" class="copy" data-copy="brew install --cask jimmythefallony/gridback/gridback" title="Copy" aria-label="Copy Homebrew command" hidden><svg class="icon-copy" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.8A1.3 1.3 0 0 0 9.2 2.5H3.8A1.3 1.3 0 0 0 2.5 3.8v5.4A1.3 1.3 0 0 0 3.8 10.5H5.5"/></svg><svg class="icon-check" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" hidden><path d="M3.2 8.2 6.4 11.4 12.8 4.6"/></svg></button>
+        </div>
+      </div>
+      <div class="box">
+        <h3>The first time you open it</h3>
+        <p>GridBack is ad-hoc signed and not notarized yet, so macOS says it cannot verify the developer. That is expected. Open <strong>System Settings &gt; Privacy &amp; Security</strong> and choose <strong>Open Anyway</strong>. <a href="https://github.com/jimmythefallony/gridback#install">See the steps</a></p>
+      </div>
+    </div>
+    <p class="note">This is version 0.6.0, and it is an early version. Pinch to open is not in yet. You also cannot drag an app from the grid onto the Dock.</p>
+  </div>
+</section>
+<section class="oss" aria-labelledby="oss-h">
+  <h2 id="oss-h">Free, and open source.</h2>
+  <p>GridBack is released under the MIT licence. Read the code, build it yourself, or tell us what broke. There is no account, no paid tier and nothing to sign up for.</p>
+  <p class="cta"><a class="btn btn-secondary" href="https://github.com/jimmythefallony/gridback">View on GitHub</a></p>
+</section>
+</main>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-links">
+      <a href="https://github.com/jimmythefallony/gridback">GitHub</a>
+      <a href="https://github.com/jimmythefallony/gridback/releases/latest">Releases</a>
+      <a href="https://github.com/jimmythefallony/gridback/blob/main/LICENSE">MIT licence</a>
+      <a href="https://github.com/jimmythefallony/gridback/issues">Report a problem</a>
+      <a href="llms.txt">llms.txt</a>
+    </div>
+    <p>Made by <a href="https://github.com/jimmythefallony">JimmyTheFallony</a>.</p>
+    <p>This site has no analytics, no cookies and no trackers. A small script copies the Homebrew command.</p>
+    <p>GridBack is not affiliated with or endorsed by Apple. Mac, macOS and Launchpad are trademarks of Apple Inc.</p>
+  </div>
+</footer>
+<p id="copy-status" class="visually-hidden" aria-live="polite"></p>
+<script>
+(function () {
+  var status = document.getElementById("copy-status");
+  var buttons = document.querySelectorAll("button.copy");
+  function fallbackCopy(text) {
+    var area = document.createElement("textarea");
+    area.value = text;
+    area.setAttribute("readonly", "");
+    area.style.cssText = "position:fixed;top:0;left:0;width:1px;height:1px;padding:0;border:0;opacity:0;";
+    document.body.appendChild(area);
+    area.focus();
+    area.select();
+    area.setSelectionRange(0, text.length);
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch (err) { ok = false; }
+    document.body.removeChild(area);
+    return ok;
+  }
+  function copyText(text) {
+    if (window.isSecureContext && navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).then(function () { return true; }, function () { return fallbackCopy(text); });
+    }
+    return Promise.resolve(fallbackCopy(text));
+  }
+  function setCopied(button, copied) {
+    button.querySelector(".icon-copy").hidden = copied;
+    button.querySelector(".icon-check").hidden = !copied;
+    button.title = copied ? "Copied" : "Copy";
+    button.setAttribute("aria-label", copied ? "Copied" : "Copy Homebrew command");
+    button.classList.toggle("is-copied", copied);
+  }
+  buttons.forEach(function (button) {
+    button.hidden = false;
+    var timer = 0;
+    button.addEventListener("click", function () {
+      var text = button.getAttribute("data-copy") || "";
+      copyText(text).then(function (ok) {
+        setCopied(button, ok);
+        if (status) status.textContent = ok ? "Copied Homebrew command." : "Could not copy the Homebrew command.";
+        window.clearTimeout(timer);
+        timer = window.setTimeout(function () {
+          setCopied(button, false);
+          if (status) status.textContent = "";
+        }, 2000);
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>
