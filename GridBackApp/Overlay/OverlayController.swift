@@ -19,8 +19,6 @@ final class OverlayController: NSObject {
     private var fade = GridFade()
     /// Runs once the close has faded out. A reverse drops it, so the app is not hidden early.
     private var onHidden: (() -> Void)?
-    /// One dismiss per open. Toggling twice would show the system launcher again.
-    private var didDismissSystemLauncher = false
     private var escapeMonitor: Any?
     private var activationObserver: NSObjectProtocol?
     private var dockWatch: Timer?
@@ -103,11 +101,6 @@ final class OverlayController: NSObject {
         layoutFrames(panel: panel, backdrop: backdrop, on: screen, occlusion: occlusion)
         model.updateScreenReserve(.none)
         revealPlainFillIfHeld()
-        // The system launcher can open with us, or already be underneath.
-        // Close it before we take the keyboard, and only once: the Dock
-        // notification toggles, so a second send would open it again.
-        didDismissSystemLauncher = false
-        dismissSystemLauncherIfNeeded()
         installEscapeMonitor()
         startDockWatch()
         // A close is still on screen. Bring it back from the alpha it has reached.
@@ -124,7 +117,6 @@ final class OverlayController: NSObject {
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in
             guard let self, self.showGeneration == generation, self.wantsGrid else { return }
-            self.dismissSystemLauncherIfNeeded()
             self.claimKeyboard()
             if let screen = PrimaryDisplay.screen() {
                 self.relayout(on: screen)
@@ -143,9 +135,6 @@ final class OverlayController: NSObject {
         showingPlainFill = false
         pictureLoad += 1
         removeEscapeMonitor()
-        // If the system launcher is still underneath, close it with us so a
-        // background click does not dismiss into Launchpad.
-        dismissSystemLauncherIfNeeded()
         showGeneration += 1
         pictureKey = nil
         inflightPictureKey = nil
@@ -238,7 +227,7 @@ final class OverlayController: NSObject {
             return
         }
         // The Dock process itself is not the app the user just launched.
-        if app.bundleIdentifier == SystemLauncherVisibility.dockBundleID {
+        if app.bundleIdentifier == "com.apple.dock" {
             return
         }
         let bundle = app.bundleIdentifier ?? "unknown"
@@ -266,14 +255,6 @@ final class OverlayController: NSObject {
             NSEvent.removeMonitor(escapeMonitor)
             self.escapeMonitor = nil
         }
-    }
-
-    private func dismissSystemLauncherIfNeeded() {
-        guard !didDismissSystemLauncher else { return }
-        guard SystemLauncherProbe.isVisible() else { return }
-        didDismissSystemLauncher = true
-        coreDockSendNotification("com.apple.launchpad.toggle" as CFString)
-        log.info("Dismissed the system launcher that was open with the grid")
     }
 
     private func relayoutIfVisible() {
@@ -790,51 +771,6 @@ final class OverlayController: NSObject {
             hosting.bottomAnchor.constraint(equalTo: container.bottomAnchor)
         ])
         return panel
-    }
-}
-
-@_silgen_name("CoreDockSendNotification")
-private func coreDockSendNotification(_ name: CFString)
-
-enum SystemLauncherProbe {
-    /// Window metadata only. Does not read pixels or change Dock settings.
-    static func isVisible() -> Bool {
-        let frontmost = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
-        let launcherRunning = NSWorkspace.shared.runningApplications.contains {
-            $0.bundleIdentifier == SystemLauncherVisibility.launcherBundleID
-        }
-        let screen = PrimaryDisplay.screen()?.frame ?? .zero
-        let raw = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? []
-        let windows = raw.map { item in
-            let bounds = item[kCGWindowBounds as String] as? [String: Any] ?? [:]
-            return SystemLauncherWindow(
-                owner: item[kCGWindowOwnerName as String] as? String ?? "",
-                name: item[kCGWindowName as String] as? String ?? "",
-                memoryBytes: intValue(item[kCGWindowMemoryUsage as String]),
-                width: doubleValue(bounds["Width"]),
-                height: doubleValue(bounds["Height"])
-            )
-        }
-        return SystemLauncherVisibility.isVisible(
-            frontmostBundleID: frontmost,
-            launcherProcessRunning: launcherRunning,
-            windows: windows,
-            screenWidth: Double(screen.width),
-            screenHeight: Double(screen.height)
-        )
-    }
-
-    private static func doubleValue(_ value: Any?) -> Double {
-        if let number = value as? NSNumber { return number.doubleValue }
-        if let value = value as? Double { return value }
-        if let value = value as? Int { return Double(value) }
-        return 0
-    }
-
-    private static func intValue(_ value: Any?) -> Int {
-        if let number = value as? NSNumber { return number.intValue }
-        if let value = value as? Int { return value }
-        return 0
     }
 }
 
