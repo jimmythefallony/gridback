@@ -3,6 +3,7 @@
 ## Unreleased
 
 - You can now export your layout to a file and restore it later. GridBack tells you which apps from the file aren't on this Mac.
+- Opening GridBack no longer looks for Apple's older full-screen Launchpad or tries to close it.
 
 ## v0.6.0 (2026-12-14)
 
