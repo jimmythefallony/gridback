@@ -150,7 +150,10 @@
   </p>
   <div class="hero-brew">
     <p class="hero-brew-label" id="hero-brew-label">Or use Homebrew</p>
-    <pre tabindex="0" aria-labelledby="hero-brew-label"><code>brew install --cask jimmythefallony/gridback/gridback</code></pre>
+    <div class="cmd">
+      <pre tabindex="0" aria-labelledby="hero-brew-label"><code>brew install --cask jimmythefallony/gridback/gridback</code></pre>
+      <button type="button" class="copy" data-copy="brew install --cask jimmythefallony/gridback/gridback" aria-label="Copy Homebrew install command" hidden>Copy</button>
+    </div>
   </div>
   <p class="fine">Free · Apple silicon · macOS 26 or later · Version 0.6.0</p>
   <figure class="shot hero-shot">
@@ -243,7 +246,10 @@
     <details>
       <summary><h3>How do I install GridBack with Homebrew?</h3></summary>
       <p>On an Apple silicon Mac with Homebrew, run:</p>
-      <pre tabindex="0"><code>brew install --cask jimmythefallony/gridback/gridback</code></pre>
+      <div class="cmd">
+        <pre tabindex="0"><code>brew install --cask jimmythefallony/gridback/gridback</code></pre>
+        <button type="button" class="copy" data-copy="brew install --cask jimmythefallony/gridback/gridback" aria-label="Copy Homebrew install command" hidden>Copy</button>
+      </div>
       <p>The first time you open GridBack, choose Open Anyway in System Settings &gt; Privacy &amp; Security. Homebrew does not remove that warning.</p>
     </details>
   </div>
@@ -260,7 +266,10 @@
     <div class="two">
       <div class="box">
         <h3>Or use Homebrew</h3>
-        <pre tabindex="0"><code>brew install --cask jimmythefallony/gridback/gridback</code></pre>
+        <div class="cmd">
+          <pre tabindex="0"><code>brew install --cask jimmythefallony/gridback/gridback</code></pre>
+          <button type="button" class="copy" data-copy="brew install --cask jimmythefallony/gridback/gridback" aria-label="Copy Homebrew install command" hidden>Copy</button>
+        </div>
       </div>
       <div class="box">
         <h3>The first time you open it</h3>
@@ -286,9 +295,54 @@
       <a href="llms.txt">llms.txt</a>
     </div>
     <p>Made by <a href="https://github.com/jimmythefallony">JimmyTheFallony</a>.</p>
-    <p>This site has no analytics, no cookies and no trackers.</p>
+    <p>This site has no analytics, no cookies and no trackers. A small script copies the Homebrew command.</p>
     <p>GridBack is not affiliated with or endorsed by Apple. Mac, macOS and Launchpad are trademarks of Apple Inc.</p>
   </div>
 </footer>
+<p id="copy-status" class="visually-hidden" aria-live="polite"></p>
+<script>
+(function () {
+  var status = document.getElementById("copy-status");
+  var buttons = document.querySelectorAll("button.copy");
+  function fallbackCopy(text) {
+    var area = document.createElement("textarea");
+    area.value = text;
+    area.setAttribute("readonly", "");
+    area.style.cssText = "position:fixed;top:0;left:0;width:1px;height:1px;padding:0;border:0;opacity:0;";
+    document.body.appendChild(area);
+    area.focus();
+    area.select();
+    area.setSelectionRange(0, text.length);
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch (err) { ok = false; }
+    document.body.removeChild(area);
+    return ok;
+  }
+  function copyText(text) {
+    if (window.isSecureContext && navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).then(function () { return true; }, function () { return fallbackCopy(text); });
+    }
+    return Promise.resolve(fallbackCopy(text));
+  }
+  buttons.forEach(function (button) {
+    button.hidden = false;
+    var timer = 0;
+    button.addEventListener("click", function () {
+      var text = button.getAttribute("data-copy") || "";
+      copyText(text).then(function (ok) {
+        button.textContent = ok ? "Copied" : "Copy";
+        button.setAttribute("aria-label", ok ? "Copied" : "Copy Homebrew install command");
+        if (status) status.textContent = ok ? "Copied Homebrew install command." : "Could not copy the Homebrew install command.";
+        window.clearTimeout(timer);
+        timer = window.setTimeout(function () {
+          button.textContent = "Copy";
+          button.setAttribute("aria-label", "Copy Homebrew install command");
+          if (status) status.textContent = "";
+        }, 2000);
+      });
+    });
+  });
+})();
+</script>
 </body>
 </html>

@@ -2,7 +2,7 @@
 
 > A free, open-source Launchpad replacement for Apple silicon Macs running macOS 26 or later. Version 0.6.0.
 
-GridBack is a menu-bar app. Press a shortcut, see your apps in a grid, and click one to open it. It waits in the menu bar until you call it. This website is static HTML. It has no analytics and no trackers.
+GridBack is a menu-bar app. Press a shortcut, see your apps in a grid, and click one to open it. It waits in the menu bar until you call it. This website is static HTML. A small inline script copies the Homebrew command. It has no analytics, no cookies, and no trackers.
 
 ## Install
 
