@@ -2,6 +2,7 @@ import AppKit
 import Foundation
 import GridBackCore
 import os
+import UniformTypeIdentifiers
 
 protocol GridBackUIDelegate: AnyObject {
     func gridBackShowOverlay()
@@ -997,7 +998,103 @@ final class GridBackModel: ObservableObject {
         save()
     }
 
+    /// Writes the current layout to a file the person chooses. Nothing is uploaded.
+    func exportLayout() {
+        let panel = NSSavePanel()
+        panel.title = String(localized: "Export layout")
+        panel.prompt = String(localized: "Export")
+        panel.message = String(localized: "Save a copy of your layout on this Mac.")
+        panel.nameFieldStringValue = LayoutFile.suggestedFilename
+        panel.canCreateDirectories = true
+        panel.isExtensionHidden = false
+        panel.allowedContentTypes = [.json]
+        panel.allowsOtherFileTypes = false
+        guard present(panel) == .OK, let url = panel.url else { return }
+
+        let document = LayoutFile.capture(layout: layout, apps: Array(appsByID.values))
+        do {
+            let data = try LayoutFile.encode(document)
+            try withChosenFile(url) { destination in
+                try data.write(to: destination, options: .atomic)
+            }
+        } catch {
+            log.error("Layout export failed")
+            presentLayoutNotice(
+                message: String(localized: "Couldn't save the layout file."),
+                informative: String(localized: "Try another folder.")
+            )
+        }
+    }
+
+    /// Replaces the layout with a file the person chooses. Installed apps that
+    /// are not in the file stay in the grid. A file that is not a GridBack layout
+    /// is left unused, and the current layout stays as it is.
+    func restoreLayout() {
+        guard persistEnabled else {
+            presentLayoutNotice(
+                message: String(localized: "Couldn't save the layout on this Mac."),
+                informative: nil
+            )
+            return
+        }
+        let panel = NSOpenPanel()
+        panel.title = String(localized: "Restore layout")
+        panel.prompt = String(localized: "Restore")
+        panel.message = String(localized: "Choose a GridBack layout file.")
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = false
+        panel.allowedContentTypes = [.json]
+        panel.allowsOtherFileTypes = true
+        guard present(panel) == .OK, let url = panel.url else { return }
+
+        let data: Data
+        do {
+            data = try withChosenFile(url) { try Data(contentsOf: $0) }
+        } catch {
+            presentLayoutError(.unreadable)
+            return
+        }
+
+        let result: LayoutRestoreResult
+        do {
+            result = try LayoutFile.restore(
+                data,
+                installed: Array(appsByID.values),
+                metrics: layout.metrics
+            )
+        } catch let error as LayoutFileError {
+            presentLayoutError(error)
+            return
+        } catch {
+            presentLayoutError(.unreadable)
+            return
+        }
+
+        closeFolder()
+        if heldDrag.isActive {
+            heldDrag = HeldDrag()
+        }
+        searchQuery = ""
+        selectedResultIndex = 0
+        layout = result.layout
+        currentPage = 0
+        clampPage()
+        if save() {
+            presentLayoutNotice(message: result.title, informative: result.detail)
+        } else {
+            presentLayoutNotice(
+                message: String(localized: "Couldn't save the layout on this Mac."),
+                informative: result.detail
+            )
+        }
+    }
+
     private func launchpadAlert(message: String, informative: String?, confirm: String, alternate: String) -> NSAlert {
+        noticeAlert(message: message, informative: informative, confirm: confirm, alternate: alternate)
+    }
+
+    private func noticeAlert(message: String, informative: String?, confirm: String, alternate: String?) -> NSAlert {
         let alert = NSAlert()
         alert.messageText = message
         if let informative {
@@ -1006,12 +1103,35 @@ final class GridBackModel: ObservableObject {
         alert.alertStyle = .informational
         alert.icon = NSApp.applicationIconImage ?? NSImage(named: NSImage.applicationIconName)
         alert.addButton(withTitle: confirm)
-        alert.addButton(withTitle: alternate)
-        if alert.buttons.count > 1 {
+        if let alternate {
+            alert.addButton(withTitle: alternate)
             alert.buttons[1].keyEquivalent = "\u{1b}"
         }
         alert.window.level = .floating
         return alert
+    }
+
+    private func presentLayoutNotice(message: String, informative: String?) {
+        _ = present(noticeAlert(
+            message: message,
+            informative: informative,
+            confirm: String(localized: "OK"),
+            alternate: nil
+        ))
+    }
+
+    private func presentLayoutError(_ error: LayoutFileError) {
+        presentLayoutNotice(message: error.title, informative: error.detail)
+    }
+
+    private func withChosenFile<T>(_ url: URL, _ work: (URL) throws -> T) throws -> T {
+        let started = url.startAccessingSecurityScopedResource()
+        defer {
+            if started {
+                url.stopAccessingSecurityScopedResource()
+            }
+        }
+        return try work(url)
     }
 
     /// Shows the alert on the Space the user is currently on.
@@ -1019,6 +1139,12 @@ final class GridBackModel: ObservableObject {
         NSApp.activate()
         alert.window.collectionBehavior.insert(.moveToActiveSpace)
         return alert.runModal()
+    }
+
+    /// Shows a save or open panel in front. An accessory app is sometimes left behind.
+    private func present(_ panel: NSSavePanel) -> NSApplication.ModalResponse {
+        NSApp.activate(ignoringOtherApps: true)
+        return panel.runModal()
     }
 
     private func refreshIcons(_ records: [AppRecord]) {
@@ -1094,8 +1220,9 @@ final class GridBackModel: ObservableObject {
         }
     }
 
-    private func save() {
-        guard persistEnabled else { return }
+    @discardableResult
+    private func save() -> Bool {
+        guard persistEnabled else { return false }
         let state = PersistedState(
             layout: layout,
             shortcut: shortcut,
@@ -1108,9 +1235,11 @@ final class GridBackModel: ObservableObject {
         )
         do {
             try store.save(state)
+            return true
         } catch {
             persistenceWarning = String(localized: "Couldn't save the layout on this Mac.")
             log.error("Save failed: \(error.localizedDescription, privacy: .public)")
+            return false
         }
     }
 

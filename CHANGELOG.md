@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- You can now export your layout to a file and restore it later. GridBack tells you which apps from the file aren't on this Mac.
+
 ## v0.6.0 (2026-12-14)
 
 - New users now see a short tip showing how to open GridBack, and can check or change the shortcut right away.
