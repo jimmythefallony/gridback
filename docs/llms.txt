@@ -2,7 +2,7 @@
 
 > A free, open-source Launchpad replacement for Apple silicon Macs running macOS 26 or later. Version 0.6.0.
 
-GridBack is a menu-bar app. Press a shortcut, see your apps in a grid, and click one to open it. It waits in the menu bar until you call it. This website is static HTML. A small inline script copies the Homebrew command. It has no analytics, no cookies, and no trackers.
+GridBack is a menu-bar app. Press a shortcut, see your apps in a grid, and click one to open it. It waits in the menu bar until you call it. This website is static HTML. The hero is a silent demo video of the grid, search, page changes, and folders. A small inline script copies the Homebrew command and pauses that video when Reduce Motion is on. It has no analytics, no cookies, and no trackers.
 
 ## Install
 
@@ -47,4 +47,6 @@ An Apple silicon Mac running macOS 26 or later.
 - Issues: https://github.com/jimmythefallony/gridback/issues
 - Licence (MIT): https://github.com/jimmythefallony/gridback/blob/main/LICENSE
 - Website: index.html
+- Demo video: images/demo.mp4
+- Demo poster: images/demo-poster.jpg
 - Made by JimmyTheFallony: https://github.com/jimmythefallony
