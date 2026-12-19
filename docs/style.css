@@ -92,12 +92,15 @@ pre{margin:0;background:var(--bg2);border-radius:10px;padding:14px 16px;white-sp
 .hero h1{font-size:clamp(44px,7.4vw,92px);font-weight:700;letter-spacing:-.035em;max-width:900px;margin:0 auto}
 .hero .sub{max-width:660px;margin:26px auto 0;font-size:clamp(19px,2.2vw,26px);line-height:1.35;color:var(--text2)}
 .hero .cta{margin-top:36px}
+.hero-brew{max-width:34rem;margin:22px auto 0}
+.hero-brew-label{font-size:14px;color:var(--text2);margin-bottom:8px}
+.hero-brew pre{text-align:left;background:var(--bg2)}
 .hero .fine{margin-top:18px;color:var(--text2)}
 .hero-shot{max-width:1120px;margin:56px auto 0}
 .hero-shot img{border-radius:22px}
 .features .ficon{background:var(--bg2)}
 .feature{background:transparent}
-@media (max-width:600px){.hero{padding:32px 20px 70px}.hero-shot{margin-top:48px}.hero-shot img{border-radius:14px}}
+@media (max-width:600px){.hero{padding:32px 20px 70px}.hero-brew{margin-top:18px}.hero-brew pre{font-size:13px}.hero-shot{margin-top:48px}.hero-shot img{border-radius:14px}}
 
 .faq{max-width:740px;margin:0 auto;padding:40px 24px 100px}
 .faq>h2{text-align:center;margin-bottom:40px}
