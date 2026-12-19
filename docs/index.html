@@ -9,7 +9,7 @@
 <meta property="og:title" content="GridBack: a free, open-source Launchpad replacement for Mac">
 <meta property="og:description" content="GridBack is a free, open-source Launchpad replacement for Apple silicon Macs with macOS 26 or later. Version 0.6.0 opens a grid of your apps from a shortcut.">
 <meta property="og:type" content="website">
-<meta property="og:image" content="https://raw.githubusercontent.com/jimmythefallony/gridback/main/docs/images/gridback-folders.png">
+<meta property="og:image" content="https://raw.githubusercontent.com/jimmythefallony/gridback/main/docs/images/demo-poster.jpg">
 <link rel="icon" href="images/gridback-icon.png">
 <link rel="alternate" type="text/plain" href="llms.txt" title="Plain-text summary for AI agents">
 <link rel="stylesheet" href="style.css">
@@ -43,6 +43,11 @@
         "url": "https://github.com/jimmythefallony"
       },
       "screenshot": [
+        {
+          "@type": "ImageObject",
+          "contentUrl": "https://raw.githubusercontent.com/jimmythefallony/gridback/main/docs/images/demo-poster.jpg",
+          "description": "GridBack open on a Mac: a full-screen grid of app icons with names underneath, a search field at the top, page dots at the bottom, and the Dock, over a blurred green and gold wallpaper."
+        },
         {
           "@type": "ImageObject",
           "contentUrl": "https://raw.githubusercontent.com/jimmythefallony/gridback/main/docs/images/gridback-folders.png",
@@ -157,8 +162,11 @@
   </div>
   <p class="fine">Free · Apple silicon · macOS 26 or later · Version 0.6.0</p>
   <figure class="shot hero-shot">
-    <img src="images/gridback-folders.png" width="2000" height="1169"
-      alt="GridBack open on a Mac: a grid of app icons with names underneath, two folders named Apple_stuff and Mixed, a search field at the top and page dots at the bottom, over a blurred warm wallpaper.">
+    <video class="hero-video" autoplay loop muted playsinline preload="metadata" poster="images/demo-poster.jpg" width="1920" height="1242" aria-label="GridBack demo: a full-screen grid of apps over a blurred wallpaper, with search, page changes, and folders.">
+      <source src="images/demo.mp4" type="video/mp4">
+      <img src="images/demo-poster.jpg" width="1920" height="1242"
+        alt="GridBack open on a Mac: a full-screen grid of app icons with names underneath, a search field at the top, page dots at the bottom, and the Dock, over a blurred green and gold wallpaper.">
+    </video>
   </figure>
 </section>
 <section class="pitch" aria-labelledby="pitch-h">
@@ -295,7 +303,7 @@
       <a href="llms.txt">llms.txt</a>
     </div>
     <p>Made by <a href="https://github.com/jimmythefallony">JimmyTheFallony</a>.</p>
-    <p>This site has no analytics, no cookies and no trackers. A small script copies the Homebrew command.</p>
+    <p>This site has no analytics, no cookies and no trackers. A small script copies the Homebrew command and pauses the demo video when Reduce Motion is on.</p>
     <p>GridBack is not affiliated with or endorsed by Apple. Mac, macOS and Launchpad are trademarks of Apple Inc.</p>
   </div>
 </footer>
@@ -347,6 +355,25 @@
       });
     });
   });
+  var video = document.querySelector(".hero-video");
+  if (video && window.matchMedia) {
+    var motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    function syncDemoMotion() {
+      if (motion.matches) {
+        video.autoplay = false;
+        video.pause();
+        video.controls = true;
+      } else {
+        video.controls = false;
+        video.autoplay = true;
+        var play = video.play();
+        if (play && play.catch) play.catch(function () {});
+      }
+    }
+    syncDemoMotion();
+    if (motion.addEventListener) motion.addEventListener("change", syncDemoMotion);
+    else if (motion.addListener) motion.addListener(syncDemoMotion);
+  }
 })();
 </script>
 </body>
