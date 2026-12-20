@@ -29,6 +29,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
             window.delegate = self
             // A floating window would cover System Settings after the privacy link.
             window.level = .normal
+            window.acceptsMouseMovedEvents = true
             settingsWindow = window
         }
         fitToScreen()

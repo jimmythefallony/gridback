@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- You can now open and close GridBack by moving the pointer into a screen corner you choose in Settings.
+
 ## v0.7.0 (2026-12-20)
 
 - You can now export your layout to a file and restore it later. GridBack tells you which apps from the file aren't on this Mac.
