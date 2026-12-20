@@ -154,6 +154,13 @@ struct SettingsView: View {
                 }
             }
 
+            if let note = ShortcutNotices.bareF4Note(for: model.shortcut) {
+                Text(note)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
             Text(String(localized: "GridBack listens for this shortcut while it is running in the menu bar. If a shortcut can't be registered, open the grid from the menu and try a different one."))
                 .font(.callout)
                 .foregroundStyle(.secondary)

@@ -55,6 +55,7 @@ final class GlobalHotkeyCenter {
 
         unregisterHotKeyOnly()
         let identity = EventHotKeyID(signature: signature, id: hotKeyID)
+        // A function key such as F4 may register with no modifiers.
         let status = RegisterEventHotKey(
             UInt32(chord.keyCode),
             chord.carbonModifiers,

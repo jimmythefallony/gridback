@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- You can now set the shortcut to F4 with no extra keys. Settings explains what to do if F4 opens Spotlight.
+
 ## v0.7.0 (2026-12-20)
 
 - You can now export your layout to a file and restore it later. GridBack tells you which apps from the file aren't on this Mac.

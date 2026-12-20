@@ -14,6 +14,14 @@ public struct ShortcutChord: Codable, Equatable, Sendable {
         54, 55, 56, 57, 58, 59, 60, 61, 62, 63
     ]
 
+    /// Carbon `kVK_F4`.
+    public static let f4KeyCode: UInt16 = 118
+
+    /// F1 through F12. These can be a shortcut with no other key held.
+    public static let functionKeyCodes: Set<UInt16> = [
+        122, 120, 99, 118, 96, 97, 98, 100, 101, 109, 103, 111
+    ]
+
     public var keyCode: UInt16
     public var carbonModifiers: UInt32
     public var keyLabel: String
@@ -46,11 +54,20 @@ public struct ShortcutChord: Codable, Equatable, Sendable {
         Self.modifierOnlyKeyCodes.contains(keyCode)
     }
 
+    public var isFunctionKey: Bool {
+        Self.functionKeyCodes.contains(keyCode)
+    }
+
+    /// F4 with no Control, Option, Command, or Shift.
+    public var isBareF4: Bool {
+        keyCode == Self.f4KeyCode && carbonModifiers == 0
+    }
+
     public func rejection() -> ShortcutRejection? {
         if isModifierKeyOnly {
             return .modifierKeyOnly
         }
-        if !hasRequiredModifier {
+        if !hasRequiredModifier && !(isFunctionKey && carbonModifiers == 0) {
             return .needsModifier
         }
         return nil
