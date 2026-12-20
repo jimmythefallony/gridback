@@ -1,6 +1,6 @@
 # GridBack
 
-> A free, open-source Launchpad replacement for Apple silicon Macs running macOS 26 or later. Version 0.6.0.
+> A free, open-source Launchpad replacement for Apple silicon Macs running macOS 26 or later. Version 0.7.0.
 
 GridBack is a menu-bar app. Press a shortcut, see your apps in a grid, and click one to open it. It waits in the menu bar until you call it. This website is static HTML. The hero is a silent demo video of the grid, search, page changes, and folders. A small inline script copies the Homebrew command and pauses that video when Reduce Motion is on. It has no analytics, no cookies, and no trackers.
 
@@ -8,17 +8,17 @@ GridBack is a menu-bar app. Press a shortcut, see your apps in a grid, and click
 
 Latest release: https://github.com/jimmythefallony/gridback/releases/latest
 
-Direct download: https://github.com/jimmythefallony/gridback/releases/download/v0.6.0/GridBack-v0.6.0.zip
+Direct download: https://github.com/jimmythefallony/gridback/releases/download/v0.7.0/GridBack-v0.7.0.zip
 
 Homebrew, on an Apple silicon Mac:
 
 brew install --cask jimmythefallony/gridback/gridback
 
-Unzip GridBack-v0.6.0.zip and move GridBack.app into the Applications folder, or use the Homebrew command above.
+Unzip GridBack-v0.7.0.zip and move GridBack.app into the Applications folder, or use the Homebrew command above.
 
 The app is ad-hoc signed and not notarized yet. It runs with Apple's Hardened Runtime. macOS says it cannot verify the developer the first time you open a downloaded copy. That warning is expected. Open System Settings, go to Privacy & Security, and choose Open Anyway. The button stays for about an hour after you try to open the app. Confirm with your password or Touch ID. Homebrew does not remove that warning. Step-by-step instructions: https://github.com/jimmythefallony/gridback#install
 
-## What version 0.6.0 does
+## What version 0.7.0 does
 
 - The shortcut is Control-Option-G. The same shortcut closes the grid. You can change it in Settings.
 - The first time GridBack runs, a short tip shows how to open it. You can check or change the shortcut right away. The tip stays until you close it, including when you switch desktops.
