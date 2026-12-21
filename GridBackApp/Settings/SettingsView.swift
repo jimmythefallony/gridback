@@ -95,6 +95,7 @@ struct SettingsView: View {
         .onAppear {
             loginItem.refresh()
             model.refreshLaunchpadImportAvailability()
+            model.refreshHotCornerConflict()
         }
     }
 
@@ -158,6 +159,24 @@ struct SettingsView: View {
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+
+            Picker(String(localized: "Hot corner"), selection: Binding(
+                get: { model.hotCorner },
+                set: { model.setHotCorner($0) }
+            )) {
+                ForEach(HotCorner.allCases, id: \.self) { corner in
+                    Text(corner.displayLabel).tag(corner)
+                }
+            }
+            .accessibilityIdentifier(InterfaceIdentifiers.hotCorner)
+
+            if let note = model.hotCornerConflictNote {
+                Text(note)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier(InterfaceIdentifiers.hotCornerConflict)
+            }
         }
     }
 

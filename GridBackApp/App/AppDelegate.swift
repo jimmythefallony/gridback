@@ -24,7 +24,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, GridBackUIDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         let policyBefore = NSApp.activationPolicy()
         NSApp.setActivationPolicy(.accessory)
-        // Login and a normal launch stay in the menu bar. The grid opens only from the menu or the shortcut.
+        // Login and a normal launch stay in the menu bar. The grid opens from the menu, the shortcut, or a chosen hot corner.
         log.info("Launch policy before=\(policyBefore.rawValue, privacy: .public) after=\(NSApp.activationPolicy().rawValue, privacy: .public)")
         MainMenu.install()
         model.delegate = self
@@ -53,6 +53,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, GridBackUIDelegate {
         if let keyMonitor {
             NSEvent.removeMonitor(keyMonitor)
         }
+        model.stopHotCornerMonitor()
     }
 
     func gridBackShowOverlay() {

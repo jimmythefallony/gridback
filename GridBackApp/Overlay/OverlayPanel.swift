@@ -46,6 +46,7 @@ final class OverlayPanel: NSPanel {
         title = "GridBack"
         identifier = NSUserInterfaceItemIdentifier("GridBackOverlay")
         ignoresMouseEvents = false
+        acceptsMouseMovedEvents = true
         BackdropSurface.prepare(imageView: backdropView, in: self)
         apply(ink: ink)
     }

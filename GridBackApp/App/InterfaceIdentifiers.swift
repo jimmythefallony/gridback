@@ -11,6 +11,8 @@ enum InterfaceIdentifiers {
     static let howToUse = HowToUseGridBack.sectionID
     static let howToShortcut = HowToUseGridBack.shortcutLineID
     static let shortcut = "shortcut"
+    static let hotCorner = "hotCorner"
+    static let hotCornerConflict = "hotCornerConflict"
     static let exportLayout = "exportLayout"
     static let restoreLayout = "restoreLayout"
     static let layoutFileHeading = "layoutFileHeading"
