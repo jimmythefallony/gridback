@@ -9,22 +9,23 @@ struct SettingsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ScrollViewReader { proxy in
-                ScrollView {
-                    page
-                        .frame(maxWidth: .infinity, alignment: .topLeading)
+            TabView(selection: Binding(
+                get: { chrome.tab },
+                set: { chrome.select($0) }
+            )) {
+                Tab(SettingsTab.general.title, systemImage: SettingsTab.general.symbolName, value: SettingsTab.general) {
+                    TabPage(chrome: chrome, content: generalForm)
                 }
-                .scrollBounceBehavior(.basedOnSize)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .accessibilityIdentifier(SettingsFrame.scrollID)
-                .onAppear {
-                    revealRequestedSection(proxy)
+                Tab(SettingsTab.opening.title, systemImage: SettingsTab.opening.symbolName, value: SettingsTab.opening) {
+                    TabPage(chrome: chrome, content: openingForm)
                 }
-                .onChange(of: chrome.scrollToken) { _, _ in
-                    revealRequestedSection(proxy)
+                Tab(SettingsTab.layout.title, systemImage: SettingsTab.layout.symbolName, value: SettingsTab.layout) {
+                    TabPage(chrome: chrome, content: layoutForm)
+                }
+                Tab(SettingsTab.help.title, systemImage: SettingsTab.help.symbolName, value: SettingsTab.help) {
+                    TabPage(chrome: chrome, content: helpForm)
                 }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .transaction { transaction in
                 if reduceMotion {
                     transaction.disablesAnimations = true
@@ -44,38 +45,6 @@ struct SettingsView: View {
             loginItem.refresh()
             model.refreshLaunchpadImportAvailability()
             model.refreshHotCornerConflict()
-        }
-    }
-
-    @ViewBuilder
-    private var page: some View {
-        switch chrome.tab {
-        case .general:
-            generalForm
-        case .opening:
-            openingForm
-        case .layout:
-            layoutForm
-        case .help:
-            helpForm
-        }
-    }
-
-    /// The requested section is scrolled into place without animation.
-    /// A second pass waits until the scroll view has a height.
-    private func revealRequestedSection(_ proxy: ScrollViewProxy) {
-        guard let sectionID = chrome.sectionID else { return }
-        scroll(proxy, to: sectionID)
-        DispatchQueue.main.async {
-            scroll(proxy, to: sectionID)
-        }
-    }
-
-    private func scroll(_ proxy: ScrollViewProxy, to sectionID: String) {
-        var transaction = Transaction()
-        transaction.disablesAnimations = true
-        withTransaction(transaction) {
-            proxy.scrollTo(sectionID, anchor: .top)
         }
     }
 
@@ -517,6 +486,48 @@ struct SettingsView: View {
     }
 }
 
+/// One Settings tab. The scroll view is created with its page, so a tab change
+/// does not capture a builder and starts at the top.
+private struct TabPage<Content: View>: View {
+    @ObservedObject var chrome: SettingsChrome
+    var content: Content
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                content
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .accessibilityIdentifier(SettingsFrame.scrollID)
+            .onAppear {
+                reveal(proxy)
+            }
+            .onChange(of: chrome.scrollToken) { _, _ in
+                reveal(proxy)
+            }
+        }
+    }
+
+    /// A second pass waits until the scroll view has a height. The move is not animated.
+    private func reveal(_ proxy: ScrollViewProxy) {
+        guard let sectionID = chrome.sectionID else { return }
+        scroll(proxy, to: sectionID)
+        DispatchQueue.main.async {
+            scroll(proxy, to: sectionID)
+        }
+    }
+
+    private func scroll(_ proxy: ScrollViewProxy, to sectionID: String) {
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            proxy.scrollTo(sectionID, anchor: .top)
+        }
+    }
+}
+
 /// Hidden when the trigger does not overlap macOS. The link only opens System Settings.
 private struct MacOverlapNote: View {
     var text: String
@@ -552,17 +563,14 @@ private struct MacOverlapNote: View {
 /// Window height, the selected tab, and a section id to scroll into view.
 final class SettingsChrome: ObservableObject {
     @Published var contentHeight: CGFloat = CGFloat(SettingsFrame.preferredContentHeight)
-    /// The toolbar and the page both follow this.
+    /// The toolbar tabs and the page both follow this.
     @Published private(set) var tab: SettingsTab = .general
     /// Accessibility id inside the selected tab. Nil leaves the scroll position alone.
     @Published var sectionID: String?
     /// Bumps when a section should be revealed, including when the window is already open.
     @Published private(set) var scrollToken = 0
-    /// Keeps the toolbar selection on the same tab. The window controller sets this.
-    var onTabChange: ((SettingsTab) -> Void)?
 
-    /// A click on a toolbar tab. The toolbar already shows that selection,
-    /// so this does not write it back. Writing it during the click crashes AppKit.
+    /// A click on a toolbar tab. Does not scroll.
     func select(_ tab: SettingsTab) {
         guard tab != self.tab else { return }
         self.tab = tab
@@ -575,7 +583,6 @@ final class SettingsChrome: ObservableObject {
         let destination = SettingsReveal.destination(sectionID: sectionID, current: tab)
         if destination.tab != tab {
             tab = destination.tab
-            onTabChange?(destination.tab)
         }
         self.sectionID = destination.sectionID
         guard destination.sectionID != nil else { return }

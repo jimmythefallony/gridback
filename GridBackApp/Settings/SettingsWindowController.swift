@@ -3,11 +3,10 @@ import GridBackCore
 import os
 import SwiftUI
 
-final class SettingsWindowController: NSObject, NSWindowDelegate, NSToolbarDelegate {
+final class SettingsWindowController: NSObject, NSWindowDelegate {
     private var model: GridBackModel?
     private var monitor: Any?
     private var settingsWindow: NSWindow?
-    private var settingsToolbar: NSToolbar?
     private let chrome = SettingsChrome()
     /// Settings became key, or was shown again. The folder line refreshes from here, not from the view.
     var onNeedsRefresh: (() -> Void)?
@@ -32,10 +31,8 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSToolbarDeleg
             // A floating window would cover System Settings after the privacy link.
             window.level = .normal
             window.acceptsMouseMovedEvents = true
-            installToolbar(on: window)
             settingsWindow = window
         }
-        applyToolbarSelection()
         fitToScreen()
         NSApp.unhide(nil)
         // Cooperative activate() is sometimes declined for an accessory app, so
@@ -48,71 +45,10 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSToolbarDeleg
         onNeedsRefresh?()
         logShowFront(pass: "now")
         DispatchQueue.main.async { [weak self] in
+            // SwiftUI adds the tab toolbar after the first layout.
+            self?.fitToScreen()
             self?.logShowFront(pass: "next")
         }
-    }
-
-    /// Preference-style toolbar: a symbol and a one-word label for each tab.
-    /// The items are centered, and only one is selected.
-    private func installToolbar(on window: NSWindow) {
-        let toolbar = NSToolbar(identifier: "GridBackSettings")
-        toolbar.delegate = self
-        toolbar.allowsUserCustomization = false
-        toolbar.autosavesConfiguration = false
-        toolbar.displayMode = .iconAndLabel
-        window.toolbar = toolbar
-        window.toolbarStyle = .preference
-        settingsToolbar = toolbar
-        chrome.onTabChange = { [weak self] _ in
-            // After the current AppKit event. A selection change inside a toolbar
-            // click is what was quitting the app.
-            DispatchQueue.main.async {
-                self?.applyToolbarSelection()
-            }
-        }
-        applyToolbarSelection()
-    }
-
-    private func applyToolbarSelection() {
-        settingsToolbar?.selectedItemIdentifier = NSToolbarItem.Identifier(chrome.tab.rawValue)
-    }
-
-    @objc private func selectTab(_ sender: NSToolbarItem) {
-        guard let tab = SettingsTab(rawValue: sender.itemIdentifier.rawValue) else { return }
-        let chosen = tab
-        DispatchQueue.main.async { [weak self] in
-            self?.chrome.select(chosen)
-        }
-    }
-
-    func toolbar(
-        _ toolbar: NSToolbar,
-        itemForItemIdentifier itemIdentifier: NSToolbarItem.Identifier,
-        willBeInsertedIntoToolbar flag: Bool
-    ) -> NSToolbarItem? {
-        guard let tab = SettingsTab(rawValue: itemIdentifier.rawValue) else { return nil }
-        let item = NSToolbarItem(itemIdentifier: itemIdentifier)
-        let image = NSImage(systemSymbolName: tab.symbolName, accessibilityDescription: nil)
-        image?.isTemplate = true
-        item.image = image
-        item.label = tab.title
-        item.paletteLabel = tab.title
-        item.target = self
-        item.action = #selector(selectTab(_:))
-        // The label is the accessible name. NSToolbarItem has no identifier setter.
-        return item
-    }
-
-    func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        SettingsTab.allCases.map { NSToolbarItem.Identifier($0.rawValue) }
-    }
-
-    func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        toolbarDefaultItemIdentifiers(toolbar)
-    }
-
-    func toolbarSelectableItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        toolbarDefaultItemIdentifiers(toolbar)
     }
 
     /// Keeps the window within the usable screen. A tall screen stays at the preferred size.
