@@ -80,86 +80,67 @@ struct SettingsView: View {
     }
 
     private var generalForm: some View {
-        Form {
-            Section {
-                loginSection
-                    .id(SettingsSectionID.loginItem)
-            }
-            Section {
-                hapticSection
-                    .id(SettingsSectionID.folderHaptic)
-            }
+        VStack(alignment: .leading, spacing: 16) {
+            loginSection
+                .id(SettingsSectionID.loginItem)
+            Divider()
+            hapticSection
+                .id(SettingsSectionID.folderHaptic)
         }
-        .formStyle(.grouped)
+        .padding(24)
     }
 
     private var openingForm: some View {
-        Form {
-            Section {
-                shortcutSection
-                    .id(SettingsSectionID.shortcut)
-            }
-            Section {
-                hotCornerSection
-                    .id(SettingsSectionID.hotCorner)
-            }
-            Section {
-                pinchSection
-                    .id(SettingsSectionID.trackpadPinch)
-            }
+        VStack(alignment: .leading, spacing: 16) {
+            shortcutSection
+                .id(SettingsSectionID.shortcut)
+            Divider()
+            hotCornerSection
+                .id(SettingsSectionID.hotCorner)
+            Divider()
+            pinchSection
+                .id(SettingsSectionID.trackpadPinch)
         }
-        .formStyle(.grouped)
+        .padding(24)
     }
 
     private var layoutForm: some View {
-        Form {
-            Section {
-                layoutFileSection
-                    .id(SettingsSectionID.layoutFileHeading)
-            }
-            Section {
-                launchpadSection
-                    .id(SettingsSectionID.launchpadImport)
-            }
+        VStack(alignment: .leading, spacing: 16) {
+            layoutFileSection
+                .id(SettingsSectionID.layoutFileHeading)
+            Divider()
+            launchpadSection
+                .id(SettingsSectionID.launchpadImport)
             if model.folderAccessReady {
-                Section {
-                    folderSection(
-                        place: model.folderAccessPlace.map {
-                            FolderAccessStatusCopy.placePhrase($0, volumeKind: model.folderAccessVolumeKind)
-                        },
-                        status: FolderAccessStatusCopy.line(model.folderAccessStatus),
-                        detail: FolderAccessStatusCopy.detail(model.folderAccessStatus),
-                        hint: FolderAccessStatusCopy.hint(for: model.folderAccessStatus),
-                        action: FolderAccessStatusCopy.action(model.folderAccessStatus),
-                        busy: model.folderAccessBusy
-                    )
-                    .id(SettingsSectionID.wallpaperFolder)
-                }
+                folderSection(
+                    place: model.folderAccessPlace.map {
+                        FolderAccessStatusCopy.placePhrase($0, volumeKind: model.folderAccessVolumeKind)
+                    },
+                    status: FolderAccessStatusCopy.line(model.folderAccessStatus),
+                    detail: FolderAccessStatusCopy.detail(model.folderAccessStatus),
+                    hint: FolderAccessStatusCopy.hint(for: model.folderAccessStatus),
+                    action: FolderAccessStatusCopy.action(model.folderAccessStatus),
+                    busy: model.folderAccessBusy
+                )
+                .id(SettingsSectionID.wallpaperFolder)
             } else if let folder = previewFolder {
-                Section {
-                    folderSection(
-                        place: folder.place,
-                        status: folder.status,
-                        detail: folder.detail,
-                        hint: folder.hint,
-                        action: .openPrivacySettings,
-                        busy: false
-                    )
-                    .id(SettingsSectionID.wallpaperFolder)
-                }
+                folderSection(
+                    place: folder.place,
+                    status: folder.status,
+                    detail: folder.detail,
+                    hint: folder.hint,
+                    action: .openPrivacySettings,
+                    busy: false
+                )
+                .id(SettingsSectionID.wallpaperFolder)
             }
         }
-        .formStyle(.grouped)
+        .padding(24)
     }
 
     private var helpForm: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Form {
-                Section {
-                    HowToUseSection(model: model)
-                }
-            }
-            .formStyle(.grouped)
+        VStack(alignment: .leading, spacing: 16) {
+            HowToUseSection(model: model)
             if let versionLine {
                 Text(versionLine)
                     .font(.caption)
@@ -169,10 +150,9 @@ struct SettingsView: View {
                     .accessibilityLabel(versionLine)
                     .accessibilityIdentifier(SettingsFrame.versionID)
                     .id(SettingsSectionID.version)
-                    .padding(.horizontal, 20)
-                    .padding(.bottom, 16)
             }
         }
+        .padding(24)
     }
 
     @ViewBuilder
@@ -410,6 +390,7 @@ struct SettingsView: View {
         busy: Bool
     ) -> some View {
         VStack(alignment: .leading, spacing: 12) {
+            Divider()
             Text(FolderAccessStatusCopy.rowTitle)
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)
