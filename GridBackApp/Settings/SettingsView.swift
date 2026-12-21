@@ -45,9 +45,10 @@ struct SettingsView: View {
     }
 
     private func scrolling<Content: View>(@ViewBuilder content: () -> Content) -> some View {
-        ScrollViewReader { proxy in
+        let page = content()
+        return ScrollViewReader { proxy in
             ScrollView {
-                content()
+                page
                     .frame(maxWidth: .infinity, alignment: .topLeading)
             }
             .scrollBounceBehavior(.basedOnSize)
