@@ -22,7 +22,7 @@ extension View {
     /// Pass `interactive` for the search field. That is the system's hover
     /// and press, not a custom shader. The field stays an ordinary AppKit
     /// field, with vibrancy off, so the letters stay crisp.
-    func gridBackGlass<S: Shape>(
+    func gridBackGlass<S: InsettableShape>(
         in shape: S,
         interactive: Bool = false,
         focused: Bool = false
@@ -31,7 +31,7 @@ extension View {
     }
 }
 
-private struct GridBackGlassModifier<S: Shape>: ViewModifier, Animatable {
+private struct GridBackGlassModifier<S: InsettableShape>: ViewModifier, Animatable {
     var shape: S
     var interactive: Bool
     var focused: Bool
@@ -92,7 +92,7 @@ private struct GridBackGlassModifier<S: Shape>: ViewModifier, Animatable {
 ///
 /// One shape, so there is no `GlassEffectContainer`. A container is for
 /// several glass shapes that blend into each other.
-private struct GridBackLiquidGlass<S: Shape>: ViewModifier, Animatable {
+private struct GridBackLiquidGlass<S: InsettableShape>: ViewModifier, Animatable {
     var enabled: Bool
     var interactive: Bool
     var shape: S
