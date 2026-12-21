@@ -208,7 +208,11 @@ final class HotCornerTests: XCTestCase {
         XCTAssertNil(DockHotCornerConflict.note(chosen: .topLeft, action: 1, modifier: 0))
         XCTAssertEqual(
             DockHotCornerConflict.note(chosen: .topLeft, action: 4, modifier: 0),
-            "macOS already uses the top left corner. You can keep this choice, or pick a different corner."
+            "macOS also uses the top left corner. Keep both, pick another corner, or change it in macOS."
+        )
+        XCTAssertEqual(
+            DockHotCornerConflict.note(chosen: .bottomRight, action: 4, modifier: 0),
+            "macOS also uses the bottom right corner. Keep both, pick another corner, or change it in macOS."
         )
         XCTAssertNil(DockHotCornerConflict.note(chosen: .bottomRight, action: 4, modifier: 262144))
     }

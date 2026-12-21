@@ -3,16 +3,18 @@ import GridBackCore
 import os
 import SwiftUI
 
-final class SettingsWindowController: NSObject, NSWindowDelegate {
+final class SettingsWindowController: NSObject, NSWindowDelegate, NSToolbarDelegate {
     private var model: GridBackModel?
     private var monitor: Any?
     private var settingsWindow: NSWindow?
+    private var settingsToolbar: NSToolbar?
     private let chrome = SettingsChrome()
     /// Settings became key, or was shown again. The folder line refreshes from here, not from the view.
     var onNeedsRefresh: (() -> Void)?
     private let log = Logger(subsystem: "com.jimmythefallony.GridBack", category: "settings")
 
-    /// `sectionID` scrolls that part of Settings into view. Nil leaves the scroll position alone.
+    /// `sectionID` switches to the tab that holds that section and scrolls it into view.
+    /// Nil leaves the current tab alone.
     func show(model: GridBackModel, loginItem: LoginItemModel, sectionID: String? = nil) {
         self.model = model
         loginItem.refresh()
@@ -30,8 +32,10 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
             // A floating window would cover System Settings after the privacy link.
             window.level = .normal
             window.acceptsMouseMovedEvents = true
+            installToolbar(on: window)
             settingsWindow = window
         }
+        applyToolbarSelection()
         fitToScreen()
         NSApp.unhide(nil)
         // Cooperative activate() is sometimes declined for an accessory app, so
@@ -46,6 +50,62 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         DispatchQueue.main.async { [weak self] in
             self?.logShowFront(pass: "next")
         }
+    }
+
+    /// Preference-style toolbar: a symbol and a one-word label for each tab.
+    /// The items are centered, and only one is selected.
+    private func installToolbar(on window: NSWindow) {
+        let toolbar = NSToolbar(identifier: "GridBackSettings")
+        toolbar.delegate = self
+        toolbar.allowsUserCustomization = false
+        toolbar.autosavesConfiguration = false
+        toolbar.displayMode = .iconAndLabel
+        window.toolbar = toolbar
+        window.toolbarStyle = .preference
+        settingsToolbar = toolbar
+        chrome.onTabChange = { [weak self] _ in
+            self?.applyToolbarSelection()
+        }
+        applyToolbarSelection()
+    }
+
+    private func applyToolbarSelection() {
+        settingsToolbar?.selectedItemIdentifier = NSToolbarItem.Identifier(chrome.tab.rawValue)
+    }
+
+    @objc private func selectTab(_ sender: NSToolbarItem) {
+        guard let tab = SettingsTab(rawValue: sender.itemIdentifier.rawValue) else { return }
+        chrome.select(tab)
+    }
+
+    func toolbar(
+        _ toolbar: NSToolbar,
+        itemForItemIdentifier itemIdentifier: NSToolbarItem.Identifier,
+        willBeInsertedIntoToolbar flag: Bool
+    ) -> NSToolbarItem? {
+        guard let tab = SettingsTab(rawValue: itemIdentifier.rawValue) else { return nil }
+        let item = NSToolbarItem(itemIdentifier: itemIdentifier)
+        let image = NSImage(systemSymbolName: tab.symbolName, accessibilityDescription: nil)
+        image?.isTemplate = true
+        item.image = image
+        item.label = tab.title
+        item.paletteLabel = tab.title
+        item.target = self
+        item.action = #selector(selectTab(_:))
+        item.setAccessibilityIdentifier(tab.accessibilityIdentifier)
+        return item
+    }
+
+    func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
+        SettingsTab.allCases.map { NSToolbarItem.Identifier($0.rawValue) }
+    }
+
+    func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
+        toolbarDefaultItemIdentifiers(toolbar)
+    }
+
+    func toolbarSelectableItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
+        toolbarDefaultItemIdentifiers(toolbar)
     }
 
     /// Keeps the window within the usable screen. A tall screen stays at the preferred size.
@@ -119,6 +179,17 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
             onAdopt: { [weak model] chord in model?.tryAdoptShortcut(chord) },
             onReject: { [weak model] rejection in model?.noteShortcutRejection(rejection) }
         ).consume(event)
+    }
+}
+
+/// Opens one System Settings pane. If that pane cannot be opened, System Settings itself is opened.
+enum SystemSettingsOpener {
+    static func open(_ pane: SystemSettingsPane) {
+        for url in SystemSettingsLink.candidateURLs(for: pane) {
+            if NSWorkspace.shared.open(url) {
+                return
+            }
+        }
     }
 }
 

@@ -88,6 +88,16 @@ public struct ShortcutChord: Codable, Equatable, Sendable {
 public enum ShortcutRejection: Error, Equatable, Sendable {
     case needsModifier
     case modifierKeyOnly
+
+    /// Shown when a recorded shortcut cannot be kept.
+    public var settingsMessage: String {
+        switch self {
+        case .needsModifier:
+            return "Use F1\u{2013}F12 on its own, or include Control, Option, or Command."
+        case .modifierKeyOnly:
+            return "Press F1\u{2013}F12, or a letter or number with Control, Option, or Command."
+        }
+    }
 }
 
 public enum ShortcutFormatting {

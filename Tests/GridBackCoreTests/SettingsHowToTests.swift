@@ -61,15 +61,15 @@ final class SettingsHowToTests: XCTestCase {
 
     func testTallScreenKeepsThePreferredHeight() {
         XCTAssertEqual(SettingsFrame.contentWidth, 460)
-        XCTAssertEqual(SettingsFrame.preferredContentHeight, 780)
+        XCTAssertEqual(SettingsFrame.preferredContentHeight, 760)
         XCTAssertEqual(
             SettingsFrame.contentHeight(usableHeight: 1400, titleBarHeight: 28),
-            780
+            760
         )
     }
 
     func testShortScreenLeavesRoomForTheTitleBarAndMargin() {
-        let usable = 800.0
+        let usable = 500.0
         let titleBar = 28.0
         let content = SettingsFrame.contentHeight(usableHeight: usable, titleBarHeight: titleBar)
         XCTAssertEqual(content, usable - titleBar - SettingsFrame.screenMargin)

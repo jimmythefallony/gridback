@@ -7,7 +7,9 @@ import Foundation
 /// the usable height by `screenMargin`.
 public enum SettingsFrame {
     public static let contentWidth: Double = 460
-    public static let preferredContentHeight: Double = 780
+    /// Tall enough for the Opening tab while its overlap notes are showing.
+    /// A shorter screen uses `contentHeight`, and that tab scrolls.
+    public static let preferredContentHeight: Double = 760
     /// Space kept between the window and the edges of the usable screen.
     public static let screenMargin: Double = 40
     /// Accessibility identifier for the scrolling part of Settings.

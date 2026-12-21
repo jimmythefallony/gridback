@@ -239,6 +239,10 @@
 			isa = PBXBuildFile;
 			fileRef = F7C3A1E92B4D48A0C6E5D701 /* SettingsHowToTests.swift */;
 		};
+		E5F60718293A4B5D6E7F2201 /* PBXBuildFile */ = {
+			isa = PBXBuildFile;
+			fileRef = E5F60718293A4B5D6E7F2101 /* SettingsTabsTests.swift */;
+		};
 		F7C3A1E92B4D48A0C6E5D704 /* PBXBuildFile */ = {
 			isa = PBXBuildFile;
 			fileRef = F7C3A1E92B4D48A0C6E5D703 /* SettingsHowToUITests.swift */;
@@ -630,6 +634,12 @@
 			path = SettingsHowToTests.swift;
 			sourceTree = "<group>";
 		};
+		E5F60718293A4B5D6E7F2101 /* SettingsTabsTests.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = SettingsTabsTests.swift;
+			sourceTree = "<group>";
+		};
 		F7C3A1E92B4D48A0C6E5D703 /* SettingsHowToUITests.swift */ = {
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
@@ -818,6 +828,7 @@
 				C8A1E4B07D2F49A3B6C5D911,
 				D1A2B3C4E5F60718293A4B11,
 				F7C3A1E92B4D48A0C6E5D701,
+				E5F60718293A4B5D6E7F2101,
 			);
 			path = GridBackCoreTests;
 			sourceTree = "<group>";
@@ -1047,6 +1058,7 @@
 				C8A1E4B07D2F49A3B6C5D912,
 				D1A2B3C4E5F60718293A4B12,
 				F7C3A1E92B4D48A0C6E5D702,
+				E5F60718293A4B5D6E7F2201,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

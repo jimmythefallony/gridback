@@ -43,7 +43,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         shortcut.isEnabled = false
         menu.addItem(shortcut)
         if let notice = model.shortcutMenuNotice {
-            add(notice, to: menu, action: #selector(openSettings))
+            add(notice, to: menu, action: #selector(openShortcutSettings))
         }
         if let warning = model.persistenceWarning {
             let warningItem = NSMenuItem(title: warning, action: nil, keyEquivalent: "")
@@ -68,6 +68,10 @@ final class MenuBarController: NSObject, NSMenuDelegate {
 
     @objc private func openSettings() {
         model.showSettings()
+    }
+
+    @objc private func openShortcutSettings() {
+        model.showShortcutSettings()
     }
 
     @objc private func openHowTo() {

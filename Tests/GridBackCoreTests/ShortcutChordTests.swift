@@ -56,7 +56,7 @@ final class ShortcutChordTests: XCTestCase {
     func testBareF4NoteShowsOnlyForBareF4() {
         XCTAssertEqual(
             ShortcutNotices.bareF4Note(for: bareF4),
-            "If F4 opens Spotlight on your MacBook, press Fn + F4, or turn on “Use F1, F2, etc. keys as standard function keys” in System Settings."
+            "If F4 opens Spotlight, press Fn + F4 or turn on standard function keys."
         )
         XCTAssertNil(ShortcutNotices.bareF4Note(for: .default))
         XCTAssertNil(

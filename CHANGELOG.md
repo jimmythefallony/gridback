@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Settings is now split into General, Opening, Layout, and Help. If a shortcut, hot corner, or pinch overlaps something macOS already does, Settings says so and opens the matching System Settings pane.
 - You can now open GridBack with a four- or five-finger pinch on the trackpad, and close it with a spread. The pinch stays off until you turn it on in Settings.
 - You can now set the shortcut to F4 with no extra keys. Settings explains what to do if F4 opens Spotlight.
 - You can now open and close GridBack by moving the pointer into a screen corner you choose in Settings.

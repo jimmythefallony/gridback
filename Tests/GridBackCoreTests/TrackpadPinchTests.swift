@@ -16,7 +16,7 @@ final class TrackpadPinchTests: XCTestCase {
         )
         XCTAssertEqual(
             TrackpadPinchSetting.systemGestureNote,
-            "If macOS opens another gesture, turn off the Launchpad pinch in System Settings → Trackpad."
+            "If macOS opens Apps at the same time, turn off Apps in System Settings → Trackpad → More Gestures."
         )
     }
 
