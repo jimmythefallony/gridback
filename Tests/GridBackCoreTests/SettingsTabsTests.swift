@@ -5,7 +5,7 @@ final class SettingsTabsTests: XCTestCase {
     func testTabsAreGeneralOpeningLayoutAndHelp() {
         XCTAssertEqual(SettingsTab.allCases.map(\.title), ["General", "Opening", "Layout", "Help"])
         XCTAssertEqual(SettingsTab.allCases.map(\.symbolName), [
-            "gearshape", "command", "square.grid.2x2", "questionmark.circle"
+            "gearshape", "arrow.up.forward.app", "square.grid.2x2", "questionmark.circle"
         ])
         XCTAssertEqual(SettingsTab.allCases.map(\.accessibilityIdentifier), [
             "settingsTab.general",

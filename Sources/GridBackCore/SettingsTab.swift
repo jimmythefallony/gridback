@@ -27,7 +27,7 @@ public enum SettingsTab: String, CaseIterable, Equatable, Hashable, Sendable, Id
     public var symbolName: String {
         switch self {
         case .general: return "gearshape"
-        case .opening: return "command"
+        case .opening: return "arrow.up.forward.app"
         case .layout: return "square.grid.2x2"
         case .help: return "questionmark.circle"
         }
