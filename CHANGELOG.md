@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- You can now set the shortcut to F4 with no extra keys. Settings explains what to do if F4 opens Spotlight.
 - You can now open and close GridBack by moving the pointer into a screen corner you choose in Settings.
 
 ## v0.7.0 (2026-12-20)

@@ -28,6 +28,12 @@ public enum ShortcutNotices {
         return "Control-Option is used by VoiceOver. You may want to choose another shortcut."
     }
 
+    /// Settings only. Shown when the shortcut is F4 with no other keys.
+    public static func bareF4Note(for chord: ShortcutChord) -> String? {
+        guard chord.isBareF4 else { return nil }
+        return "If F4 opens Spotlight on your MacBook, press Fn + F4, or turn on “Use F1, F2, etc. keys as standard function keys” in System Settings."
+    }
+
     /// Menu copy. Nil in the same cases as `voiceOverNote`, and shorter.
     private static func menuVoiceOverNote(voiceOverEnabled: Bool, usesControlAndOption: Bool) -> String? {
         guard voiceOverNote(
