@@ -13,6 +13,8 @@ enum InterfaceIdentifiers {
     static let shortcut = "shortcut"
     static let hotCorner = "hotCorner"
     static let hotCornerConflict = "hotCornerConflict"
+    static let trackpadPinch = "trackpadPinch"
+    static let trackpadPinchNote = "trackpadPinchNote"
     static let exportLayout = "exportLayout"
     static let restoreLayout = "restoreLayout"
     static let layoutFileHeading = "layoutFileHeading"

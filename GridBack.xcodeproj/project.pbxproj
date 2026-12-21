@@ -67,6 +67,14 @@
 			isa = PBXBuildFile;
 			fileRef = C8A1E4B07D2F49A3B6C5D911 /* HotCornerTests.swift */;
 		};
+		D1A2B3C4E5F60718293A4B02 /* PBXBuildFile */ = {
+			isa = PBXBuildFile;
+			fileRef = D1A2B3C4E5F60718293A4B01 /* TrackpadPinchMonitor.swift */;
+		};
+		D1A2B3C4E5F60718293A4B12 /* PBXBuildFile */ = {
+			isa = PBXBuildFile;
+			fileRef = D1A2B3C4E5F60718293A4B11 /* TrackpadPinchTests.swift */;
+		};
 		DBA0EAFCA91E2BB0FDF4FC53 /* PBXBuildFile */ = {
 			isa = PBXBuildFile;
 			fileRef = 22B102230BEE0660C689B3EB;
@@ -571,6 +579,18 @@
 			path = HotCornerTests.swift;
 			sourceTree = "<group>";
 		};
+		D1A2B3C4E5F60718293A4B01 /* TrackpadPinchMonitor.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = TrackpadPinchMonitor.swift;
+			sourceTree = "<group>";
+		};
+		D1A2B3C4E5F60718293A4B11 /* TrackpadPinchTests.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = TrackpadPinchTests.swift;
+			sourceTree = "<group>";
+		};
 		0A0000000000000000000014 /* GridBack.app */ = {
 			isa = PBXFileReference;
 			explicitFileType = wrapper.application;
@@ -705,6 +725,14 @@
 			path = HotCorner;
 			sourceTree = "<group>";
 		};
+		D1A2B3C4E5F60718293A4B03 /* TrackpadPinch */ = {
+			isa = PBXGroup;
+			children = (
+				D1A2B3C4E5F60718293A4B01,
+			);
+			path = TrackpadPinch;
+			sourceTree = "<group>";
+		};
 		A91C0E77F9B1C2D3E4F50603 /* Perf */ = {
 			isa = PBXGroup;
 			children = (
@@ -751,6 +779,7 @@
 				739E2478012398C1E51BB8FD,
 				FD22D9F232F2AC493E6320CE,
 				C8A1E4B07D2F49A3B6C5D903,
+				D1A2B3C4E5F60718293A4B03,
 				7BEC95EE5555FF8D844D638C,
 				A91C0E77F9B1C2D3E4F50603,
 				79F12C1395AFFB5366462D09,
@@ -787,6 +816,7 @@
 				B4E8C1A07F2D49A1B6C5D903,
 				C3F1A9E24B7D48E0A1C6D503,
 				C8A1E4B07D2F49A3B6C5D911,
+				D1A2B3C4E5F60718293A4B11,
 				F7C3A1E92B4D48A0C6E5D701,
 			);
 			path = GridBackCoreTests;
@@ -971,6 +1001,7 @@
 				B4E8C1A07F2D49A1B6C5D902,
 				C3F1A9E24B7D48E0A1C6D502,
 				C8A1E4B07D2F49A3B6C5D902,
+				D1A2B3C4E5F60718293A4B02,
 				DBA0EAFCA91E2BB0FDF4FC53,
 				CAEC71DEBDFBCA80207BA381,
 				8CB9FBE1BC6C5B7143ADF022,
@@ -1014,6 +1045,7 @@
 				B4E8C1A07F2D49A1B6C5D904,
 				C3F1A9E24B7D48E0A1C6D504,
 				C8A1E4B07D2F49A3B6C5D912,
+				D1A2B3C4E5F60718293A4B12,
 				F7C3A1E92B4D48A0C6E5D702,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
