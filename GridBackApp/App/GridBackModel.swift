@@ -80,6 +80,10 @@ final class GridBackModel: ObservableObject {
     @Published private(set) var folderAccessBusy = false
     /// Settings shows this for the old Launchpad layout. Unchecked until Settings asks.
     @Published private(set) var launchpadImportAvailability: LaunchpadImportAvailability = .unchecked
+    /// Chosen hot corner. Off until the person picks one in Settings.
+    @Published private(set) var hotCorner: HotCorner
+    /// Shown in Settings when macOS already uses the chosen corner. Does not block the choice.
+    @Published private(set) var hotCornerConflictNote: String?
 
     weak var delegate: GridBackUIDelegate?
 
@@ -91,6 +95,7 @@ final class GridBackModel: ObservableObject {
     private let catalog = AppCatalog()
     private let launcher = AppLauncher()
     private let hotkey = GlobalHotkeyCenter()
+    private let hotCornerMonitor = HotCornerMonitor()
     private let watcher = DirectoryWatcher()
     private let log = Logger(subsystem: "com.jimmythefallony.GridBack", category: "app")
     private var hasSavedLayout = false
@@ -151,6 +156,7 @@ final class GridBackModel: ObservableObject {
     init(store: PersistenceStore? = nil) {
         let resolved = store ?? PersistenceStore(directoryURL: GridBackModel.supportDirectory())
         self.store = resolved
+        hotCorner = HotCorner.load()
         switch GridBackModel.loadInitial(from: resolved) {
         case .loaded(let state):
             layout = state.layout
@@ -366,12 +372,40 @@ final class GridBackModel: ObservableObject {
         save()
     }
 
+    func setHotCorner(_ corner: HotCorner) {
+        guard corner != hotCorner else { return }
+        hotCorner = corner
+        corner.save()
+        refreshHotCornerConflict()
+        hotCornerMonitor.apply(corner: hotCorner) { [weak self] in
+            self?.hotCornerTriggered()
+        }
+    }
+
+    func stopHotCornerMonitor() {
+        hotCornerMonitor.tearDown()
+    }
+
+    /// Re-reads the Dock corner assignment. Read-only, and only for the Settings note.
+    func refreshHotCornerConflict() {
+        let dock = DockHotCornerReader.values(for: hotCorner)
+        hotCornerConflictNote = DockHotCornerConflict.note(
+            chosen: hotCorner,
+            action: dock.action,
+            modifier: dock.modifier
+        )
+    }
+
     func start() {
         guard !didStart else { return }
         didStart = true
         launchedAt = Date()
         observeVoiceOver()
         register(shortcut)
+        refreshHotCornerConflict()
+        hotCornerMonitor.apply(corner: hotCorner) { [weak self] in
+            self?.hotCornerTriggered()
+        }
         // A brand-new install may still show the Launchpad question inside the first
         // scan. The tip waits for that answer. An update has no question, so the tip
         // is scheduled from here.
@@ -1181,6 +1215,14 @@ final class GridBackModel: ObservableObject {
     private func hotkeyPressed() {
         delegate?.gridBackHotkeyPressed()
         toggleOverlay()
+    }
+
+    /// Same open and close path as the keyboard shortcut.
+    private func hotCornerTriggered() {
+        if FolderPromptHotkey.action(systemPromptWaiting: FolderAccessRead.isWaitingForSystemPrompt) == .drop {
+            return
+        }
+        hotkeyPressed()
     }
 
     private func register(_ chord: ShortcutChord) {
