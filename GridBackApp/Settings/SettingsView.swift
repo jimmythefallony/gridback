@@ -184,6 +184,25 @@ struct SettingsView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier(InterfaceIdentifiers.hotCornerConflict)
             }
+
+            Toggle(String(localized: "Trackpad pinch"), isOn: Binding(
+                get: { model.trackpadPinchEnabled },
+                set: { model.setTrackpadPinchEnabled($0) }
+            ))
+            .accessibilityIdentifier(InterfaceIdentifiers.trackpadPinch)
+
+            Text(String(localized: "Pinch in with 4 or 5 fingers to open, pinch out to close"))
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            if model.trackpadPinchEnabled {
+                Text(String(localized: "If macOS opens another gesture, turn off the Launchpad pinch in System Settings → Trackpad."))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier(InterfaceIdentifiers.trackpadPinchNote)
+            }
         }
     }
 

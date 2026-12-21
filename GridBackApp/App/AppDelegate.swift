@@ -54,6 +54,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, GridBackUIDelegate {
             NSEvent.removeMonitor(keyMonitor)
         }
         model.stopHotCornerMonitor()
+        model.stopTrackpadPinchMonitor()
     }
 
     func gridBackShowOverlay() {

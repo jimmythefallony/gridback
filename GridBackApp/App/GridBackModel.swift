@@ -84,6 +84,8 @@ final class GridBackModel: ObservableObject {
     @Published private(set) var hotCorner: HotCorner
     /// Shown in Settings when macOS already uses the chosen corner. Does not block the choice.
     @Published private(set) var hotCornerConflictNote: String?
+    /// Four- or five-finger trackpad pinch. Off until Settings turns it on.
+    @Published private(set) var trackpadPinchEnabled: Bool
 
     weak var delegate: GridBackUIDelegate?
 
@@ -96,6 +98,7 @@ final class GridBackModel: ObservableObject {
     private let launcher = AppLauncher()
     private let hotkey = GlobalHotkeyCenter()
     private let hotCornerMonitor = HotCornerMonitor()
+    private let trackpadPinchMonitor = TrackpadPinchMonitor()
     private let watcher = DirectoryWatcher()
     private let log = Logger(subsystem: "com.jimmythefallony.GridBack", category: "app")
     private var hasSavedLayout = false
@@ -157,6 +160,7 @@ final class GridBackModel: ObservableObject {
         let resolved = store ?? PersistenceStore(directoryURL: GridBackModel.supportDirectory())
         self.store = resolved
         hotCorner = HotCorner.load()
+        trackpadPinchEnabled = TrackpadPinchSetting.load()
         switch GridBackModel.loadInitial(from: resolved) {
         case .loaded(let state):
             layout = state.layout
@@ -386,6 +390,26 @@ final class GridBackModel: ObservableObject {
         hotCornerMonitor.tearDown()
     }
 
+    func setTrackpadPinchEnabled(_ enabled: Bool) {
+        guard enabled != trackpadPinchEnabled else { return }
+        trackpadPinchEnabled = enabled
+        TrackpadPinchSetting.save(enabled)
+        applyTrackpadPinchMonitor()
+    }
+
+    func stopTrackpadPinchMonitor() {
+        trackpadPinchMonitor.tearDown()
+    }
+
+    private func applyTrackpadPinchMonitor() {
+        trackpadPinchMonitor.apply(
+            enabled: trackpadPinchEnabled,
+            gridIsOpen: isOverlayVisible
+        ) { [weak self] trigger in
+            self?.trackpadPinchTriggered(trigger)
+        }
+    }
+
     /// Re-reads the Dock corner assignment. Read-only, and only for the Settings note.
     func refreshHotCornerConflict() {
         let dock = DockHotCornerReader.values(for: hotCorner)
@@ -406,6 +430,7 @@ final class GridBackModel: ObservableObject {
         hotCornerMonitor.apply(corner: hotCorner) { [weak self] in
             self?.hotCornerTriggered()
         }
+        applyTrackpadPinchMonitor()
         // A brand-new install may still show the Launchpad question inside the first
         // scan. The tip waits for that answer. An update has no question, so the tip
         // is scheduled from here.
@@ -431,6 +456,7 @@ final class GridBackModel: ObservableObject {
     func showOverlay() {
         clearDismissedOverlay()
         isOverlayVisible = true
+        trackpadPinchMonitor.noteGridIsOpen(true)
         delegate?.gridBackShowOverlay()
         rescan()
     }
@@ -438,6 +464,7 @@ final class GridBackModel: ObservableObject {
     func hideOverlay() {
         guard isOverlayVisible else { return }
         isOverlayVisible = false
+        trackpadPinchMonitor.noteGridIsOpen(false)
         delegate?.gridBackHideOverlay()
     }
 
@@ -1221,6 +1248,20 @@ final class GridBackModel: ObservableObject {
     private func hotCornerTriggered() {
         if FolderPromptHotkey.action(systemPromptWaiting: FolderAccessRead.isWaitingForSystemPrompt) == .drop {
             return
+        }
+        hotkeyPressed()
+    }
+
+    /// Pinch-in opens a closed grid. Pinch-out closes an open grid. Same path as the shortcut.
+    private func trackpadPinchTriggered(_ trigger: TrackpadPinchTrigger) {
+        if FolderPromptHotkey.action(systemPromptWaiting: FolderAccessRead.isWaitingForSystemPrompt) == .drop {
+            return
+        }
+        switch trigger {
+        case .open:
+            guard !isOverlayVisible else { return }
+        case .close:
+            guard isOverlayVisible else { return }
         }
         hotkeyPressed()
     }
