@@ -92,7 +92,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSToolbarDeleg
         item.paletteLabel = tab.title
         item.target = self
         item.action = #selector(selectTab(_:))
-        item.setAccessibilityIdentifier(tab.accessibilityIdentifier)
+        // The label is the accessible name. NSToolbarItem has no identifier setter.
         return item
     }
 
