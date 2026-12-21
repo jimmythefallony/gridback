@@ -11,6 +11,20 @@ struct PageControls: View {
     @Environment(\.ink) private var ink
 
     var body: some View {
+        if pageCount > 1 {
+            // Slim capsule so this glass can be compared with the search pill and the open folder.
+            GlassEffectContainer {
+                controls
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .glassEffect(.regular, in: Capsule())
+            }
+        } else {
+            controls
+        }
+    }
+
+    private var controls: some View {
         HStack(spacing: 18) {
             pageArrow(systemName: "chevron.left", enabled: pageCount > 0 && selectedPage > 0, label: String(localized: "Previous page")) {
                 onSelect(max(selectedPage - 1, 0))

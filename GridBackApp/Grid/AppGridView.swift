@@ -264,7 +264,8 @@ struct SearchPill: View {
         .font(.system(size: 16, weight: .medium))
         .padding(.horizontal, 18)
         .frame(width: 280, height: 40)
-        .background(ink.searchPill.color, in: Capsule())
+        // Flat scrim removed so Liquid Glass can refract the wallpaper under this pill.
+        .glassEffect(.regular.interactive(), in: Capsule())
         .contentShape(Capsule())
         .onTapGesture { isFocused = true }
         .accessibilityLabel(String(localized: "Search"))

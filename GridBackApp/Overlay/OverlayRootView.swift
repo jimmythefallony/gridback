@@ -1710,16 +1710,9 @@ private struct FolderCover: View {
         }
         .animation(neighborAnimation, value: arrangedIDs)
         .frame(width: shape.width, height: shape.height)
-        .background {
-            RoundedRectangle(cornerRadius: radius, style: .continuous)
-                .fill(ink.folderPanelFill.color)
-                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
-        }
-        .overlay {
-            RoundedRectangle(cornerRadius: radius, style: .continuous)
-                .strokeBorder(ink.folderPanelStroke.color, lineWidth: 1)
-        }
         .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+        // Flat fill, material, and stroke removed so Liquid Glass can refract the wallpaper.
+        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
         .shadow(color: .black.opacity(0.12), radius: 24, y: 10)
         .background {
             GeometryReader { geo in
