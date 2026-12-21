@@ -9,16 +9,19 @@ struct SettingsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Group {
-                switch chrome.tab {
-                case .general:
-                    scrolling { generalForm }
-                case .opening:
-                    scrolling { openingForm }
-                case .layout:
-                    scrolling { layoutForm }
-                case .help:
-                    scrolling { helpForm }
+            ScrollViewReader { proxy in
+                ScrollView {
+                    page
+                        .frame(maxWidth: .infinity, alignment: .topLeading)
+                }
+                .scrollBounceBehavior(.basedOnSize)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .accessibilityIdentifier(SettingsFrame.scrollID)
+                .onAppear {
+                    revealRequestedSection(proxy)
+                }
+                .onChange(of: chrome.scrollToken) { _, _ in
+                    revealRequestedSection(proxy)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -44,22 +47,17 @@ struct SettingsView: View {
         }
     }
 
-    private func scrolling<Content: View>(@ViewBuilder content: () -> Content) -> some View {
-        let page = content()
-        return ScrollViewReader { proxy in
-            ScrollView {
-                page
-                    .frame(maxWidth: .infinity, alignment: .topLeading)
-            }
-            .scrollBounceBehavior(.basedOnSize)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .accessibilityIdentifier(SettingsFrame.scrollID)
-            .onAppear {
-                revealRequestedSection(proxy)
-            }
-            .onChange(of: chrome.scrollToken) { _, _ in
-                revealRequestedSection(proxy)
-            }
+    @ViewBuilder
+    private var page: some View {
+        switch chrome.tab {
+        case .general:
+            generalForm
+        case .opening:
+            openingForm
+        case .layout:
+            layoutForm
+        case .help:
+            helpForm
         }
     }
 
@@ -582,12 +580,12 @@ final class SettingsChrome: ObservableObject {
     /// Keeps the toolbar selection on the same tab. The window controller sets this.
     var onTabChange: ((SettingsTab) -> Void)?
 
-    /// A click on a toolbar tab. Does not scroll.
+    /// A click on a toolbar tab. The toolbar already shows that selection,
+    /// so this does not write it back. Writing it during the click crashes AppKit.
     func select(_ tab: SettingsTab) {
         guard tab != self.tab else { return }
         self.tab = tab
         sectionID = nil
-        onTabChange?(tab)
     }
 
     /// Switches to the tab that holds `sectionID`, then scrolls that section into view.

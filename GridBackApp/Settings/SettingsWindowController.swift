@@ -64,7 +64,11 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSToolbarDeleg
         window.toolbarStyle = .preference
         settingsToolbar = toolbar
         chrome.onTabChange = { [weak self] _ in
-            self?.applyToolbarSelection()
+            // After the current AppKit event. A selection change inside a toolbar
+            // click is what was quitting the app.
+            DispatchQueue.main.async {
+                self?.applyToolbarSelection()
+            }
         }
         applyToolbarSelection()
     }
@@ -75,7 +79,10 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSToolbarDeleg
 
     @objc private func selectTab(_ sender: NSToolbarItem) {
         guard let tab = SettingsTab(rawValue: sender.itemIdentifier.rawValue) else { return }
-        chrome.select(tab)
+        let chosen = tab
+        DispatchQueue.main.async { [weak self] in
+            self?.chrome.select(chosen)
+        }
     }
 
     func toolbar(

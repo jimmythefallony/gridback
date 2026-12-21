@@ -139,6 +139,8 @@ final class SettingsHowToUITests: XCTestCase {
         waitUntilHittable(section)
 
         selectSettingsTab("Opening", in: app)
+        let shortcut = app.descendants(matching: .any)["shortcut"]
+        XCTAssertTrue(shortcut.waitForExistence(timeout: 5), "Opening did not show the shortcut.")
         XCTAssertFalse(
             section.isHittable,
             "The how-to section was still on screen after switching to Opening."
