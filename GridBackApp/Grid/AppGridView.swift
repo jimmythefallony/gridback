@@ -254,17 +254,28 @@ struct SearchPill: View {
     @Binding var query: String
     @FocusState var isFocused: Bool
     @Environment(\.ink) private var ink
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    private var surface: GridBackGlass.Style {
+        GridBackGlass.style(
+            ink: ink,
+            reduceTransparency: reduceTransparency,
+            increaseContrast: contrast == .increased,
+            liquidGlassAvailable: GridBackGlassAvailability.current
+        )
+    }
 
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: "magnifyingglass")
-                .foregroundStyle(ink.muted.color)
-            SearchPillField(text: $query, isFocused: $isFocused)
+                .foregroundStyle(surface.quiet.color)
+            SearchPillField(text: $query, isFocused: $isFocused, placeholder: surface.quiet)
         }
         .font(.system(size: 16, weight: .medium))
         .padding(.horizontal, 18)
         .frame(width: 280, height: 40)
-        .background(ink.searchPill.color, in: Capsule())
+        .gridBackGlass(in: Capsule(), interactive: true, focused: isFocused)
         .contentShape(Capsule())
         .onTapGesture { isFocused = true }
         .accessibilityLabel(String(localized: "Search"))
@@ -278,6 +289,7 @@ struct SearchPill: View {
 private struct SearchPillField: NSViewRepresentable {
     @Binding var text: String
     var isFocused: FocusState<Bool>.Binding
+    var placeholder: InkColor
     @Environment(\.ink) private var ink
 
     func makeCoordinator() -> Coordinator {
@@ -291,7 +303,7 @@ private struct SearchPillField: NSViewRepresentable {
         field.drawsBackground = false
         field.focusRingType = .none
         field.font = SearchPillTextField.font
-        field.apply(ink)
+        field.apply(ink, placeholder: placeholder)
         field.delegate = context.coordinator
         field.setAccessibilityLabel(String(localized: "Search"))
         field.setAccessibilityIdentifier(InterfaceIdentifiers.search)
@@ -306,7 +318,7 @@ private struct SearchPillField: NSViewRepresentable {
             field.stringValue = text
             context.coordinator.isUpdatingFromModel = false
         }
-        field.apply(ink)
+        field.apply(ink, placeholder: placeholder)
         guard isFocused.wrappedValue, let window = field.window else { return }
         let editor = field.currentEditor()
         guard window.firstResponder !== field, window.firstResponder !== editor else { return }
@@ -406,6 +418,7 @@ private final class SearchPillTextField: NSTextField {
 
     private var caretNSColor: NSColor?
     private var appliedInk: Ink?
+    private var appliedPlaceholder: InkColor?
     private var shownText: NSColor?
     private var shownCaret: NSColor?
     private var shownPlaceholder: NSColor?
@@ -427,15 +440,24 @@ private final class SearchPillTextField: NSTextField {
         inkTimer?.invalidate()
     }
 
-    func apply(_ ink: Ink) {
-        if ink != appliedInk {
-            let previous = appliedInk
+    func apply(_ ink: Ink, placeholder: InkColor) {
+        let inkChanged = ink != appliedInk
+        let placeholderChanged = placeholder != appliedPlaceholder
+        if inkChanged || placeholderChanged {
+            let previousInk = appliedInk
+            let previousPlaceholder = appliedPlaceholder
             appliedInk = ink
-            if let previous, shouldAnimateInk {
-                startInkAnimation(from: previous, to: ink)
+            appliedPlaceholder = placeholder
+            if inkChanged, let previousInk, shouldAnimateInk {
+                startInkAnimation(
+                    from: previousInk,
+                    to: ink,
+                    fromPlaceholder: previousPlaceholder ?? previousInk.searchPlaceholder,
+                    toPlaceholder: placeholder
+                )
             } else {
                 stopInkAnimation()
-                show(ink)
+                show(ink, placeholder: placeholder)
             }
         }
         paintCaret()
@@ -470,11 +492,11 @@ private final class SearchPillTextField: NSTextField {
         window?.isVisible == true && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
     }
 
-    private func show(_ ink: Ink) {
+    private func show(_ ink: Ink, placeholder: InkColor) {
         applyShown(
             text: ink.searchText.nsColor,
             caret: ink.searchCaret.nsColor,
-            placeholder: ink.searchPlaceholder.nsColor
+            placeholder: placeholder.nsColor
         )
     }
 
@@ -503,13 +525,13 @@ private final class SearchPillTextField: NSTextField {
 
     /// Moves the field's own colours with the backdrop crossfade. The field is
     /// not a SwiftUI colour, so it would otherwise jump to the new ink at once.
-    private func startInkAnimation(from: Ink, to: Ink) {
+    private func startInkAnimation(from: Ink, to: Ink, fromPlaceholder: InkColor, toPlaceholder: InkColor) {
         let startText = shownText ?? from.searchText.nsColor
         let startCaret = shownCaret ?? from.searchCaret.nsColor
-        let startPlaceholder = shownPlaceholder ?? from.searchPlaceholder.nsColor
+        let startPlaceholder = shownPlaceholder ?? fromPlaceholder.nsColor
         let endText = to.searchText.nsColor
         let endCaret = to.searchCaret.nsColor
-        let endPlaceholder = to.searchPlaceholder.nsColor
+        let endPlaceholder = toPlaceholder.nsColor
         let started = CACurrentMediaTime()
         stopInkAnimation()
         let timer = Timer(timeInterval: 1.0 / 60.0, repeats: true) { [weak self] timer in

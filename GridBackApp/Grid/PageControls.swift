@@ -38,6 +38,9 @@ struct PageControls: View {
                 onSelect(min(selectedPage + 1, max(pageCount - 1, 0)))
             }
         }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 2)
+        .gridBackGlass(in: Capsule())
     }
 
     private func pageArrow(
