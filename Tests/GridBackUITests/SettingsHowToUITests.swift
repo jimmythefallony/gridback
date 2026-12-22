@@ -59,6 +59,8 @@ final class SettingsHowToUITests: XCTestCase {
         let settings = app.descendants(matching: .any)["settings"]
         XCTAssertTrue(settings.waitForExistence(timeout: 10), "Settings did not open.")
 
+        selectSettingsTab("Help", in: app)
+
         let version = app.descendants(matching: .any)[SettingsFrame.versionID]
         XCTAssertTrue(version.waitForExistence(timeout: 5), "The version line is missing.")
         XCTAssertTrue(
@@ -67,7 +69,7 @@ final class SettingsHowToUITests: XCTestCase {
         )
 
         let scroller = app.descendants(matching: .any)[SettingsFrame.scrollID]
-        XCTAssertTrue(scroller.waitForExistence(timeout: 5), "Settings has no scroll view.")
+        _ = scroller.waitForExistence(timeout: 5)
 
         let section = app.descendants(matching: .any)[HowToUseGridBack.sectionID]
         reveal(section, in: scroller)
@@ -80,11 +82,15 @@ final class SettingsHowToUITests: XCTestCase {
             "The first line should name \(seededShortcut.spokenString). It read:\n\(elementWords(shortcutLine))"
         )
 
+        selectSettingsTab("Opening", in: app)
+        let openingScroller = app.descendants(matching: .any)[SettingsFrame.scrollID]
         let reset = app.buttons["Reset to Default"]
-        reveal(reset, in: scroller)
+        reveal(reset, in: openingScroller)
         reset.click()
 
-        reveal(shortcutLine, in: scroller)
+        selectSettingsTab("Help", in: app)
+        let helpScroller = app.descendants(matching: .any)[SettingsFrame.scrollID]
+        reveal(shortcutLine, in: helpScroller)
         let spokenDefault = ShortcutChord.default.spokenString
         let updated = expectation(for: NSPredicate { _, _ in
             self.elementWords(shortcutLine).contains(spokenDefault)
@@ -132,12 +138,12 @@ final class SettingsHowToUITests: XCTestCase {
         XCTAssertTrue(section.waitForExistence(timeout: 10), "Settings did not open on How to use GridBack.")
         waitUntilHittable(section)
 
-        let scroller = app.descendants(matching: .any)[SettingsFrame.scrollID]
+        selectSettingsTab("Opening", in: app)
         let shortcut = app.descendants(matching: .any)["shortcut"]
-        reveal(shortcut, in: scroller)
+        XCTAssertTrue(shortcut.waitForExistence(timeout: 5), "Opening did not show the shortcut.")
         XCTAssertFalse(
             section.isHittable,
-            "The how-to section was still on screen after scrolling to the top."
+            "The how-to section was still on screen after switching to Opening."
         )
 
         chooseHowTo(in: app)
@@ -145,6 +151,28 @@ final class SettingsHowToUITests: XCTestCase {
 
         let after = try snapshot(realDirectory)
         XCTAssertEqual(before, after, "The saved layout changed.")
+    }
+
+    /// Toolbar tabs are buttons, radio buttons, or tabs depending on the system style.
+    private func selectSettingsTab(_ title: String, in app: XCUIApplication) {
+        let toolbarButton = app.toolbars.buttons[title]
+        if toolbarButton.waitForExistence(timeout: 5) {
+            toolbarButton.click()
+            return
+        }
+        let radio = app.radioButtons[title]
+        if radio.waitForExistence(timeout: 1) {
+            radio.click()
+            return
+        }
+        let tab = app.tabs[title]
+        if tab.waitForExistence(timeout: 1) {
+            tab.click()
+            return
+        }
+        let button = app.buttons[title]
+        XCTAssertTrue(button.waitForExistence(timeout: 1), "Settings tab \(title) was not found.")
+        button.click()
     }
 
     private func chooseHowTo(in app: XCUIApplication) {
@@ -181,6 +209,10 @@ final class SettingsHowToUITests: XCTestCase {
     private func reveal(_ element: XCUIElement, in scroller: XCUIElement) {
         XCTAssertTrue(element.waitForExistence(timeout: 5), "Missing \(element.identifier).")
         if element.isHittable { return }
+        guard scroller.exists else {
+            XCTAssertTrue(element.isHittable, "Could not scroll \(element.identifier) into view.")
+            return
+        }
         for delta in [CGFloat(-320), CGFloat(320)] {
             for _ in 0..<12 {
                 if element.isHittable { return }

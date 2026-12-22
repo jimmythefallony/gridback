@@ -82,7 +82,7 @@ final class GridBackModel: ObservableObject {
     @Published private(set) var launchpadImportAvailability: LaunchpadImportAvailability = .unchecked
     /// Chosen hot corner. Off until the person picks one in Settings.
     @Published private(set) var hotCorner: HotCorner
-    /// Shown in Settings when macOS already uses the chosen corner. Does not block the choice.
+    /// Shown in Settings when macOS also uses the chosen corner. Does not block the choice.
     @Published private(set) var hotCornerConflictNote: String?
     /// Four- or five-finger trackpad pinch. Off until Settings turns it on.
     @Published private(set) var trackpadPinchEnabled: Bool
@@ -500,6 +500,11 @@ final class GridBackModel: ObservableObject {
         delegate?.gridBackShowSettings(sectionID: nil)
     }
 
+    /// Opens Settings on the shortcut. The menu uses this when a shortcut notice is the reason.
+    func showShortcutSettings() {
+        delegate?.gridBackShowSettings(sectionID: SettingsSectionID.shortcut)
+    }
+
     /// Opens Settings on the How to use section, including when the window is already open.
     func showHowTo() {
         delegate?.gridBackShowSettings(sectionID: HowToUseGridBack.sectionID)
@@ -858,12 +863,7 @@ final class GridBackModel: ObservableObject {
     }
 
     func noteShortcutRejection(_ rejection: ShortcutRejection) {
-        switch rejection {
-        case .needsModifier:
-            shortcutStatus = String(localized: "Include Control, Option, or Command.")
-        case .modifierKeyOnly:
-            shortcutStatus = String(localized: "Press a letter, number, or function key together with Control, Option, or Command.")
-        }
+        shortcutStatus = rejection.settingsMessage
     }
 
     private func rescan() {

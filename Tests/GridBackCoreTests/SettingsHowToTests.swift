@@ -60,21 +60,29 @@ final class SettingsHowToTests: XCTestCase {
     }
 
     func testTallScreenKeepsThePreferredHeight() {
-        XCTAssertEqual(SettingsFrame.contentWidth, 460)
-        XCTAssertEqual(SettingsFrame.preferredContentHeight, 780)
+        XCTAssertEqual(SettingsFrame.contentWidth, 540)
+        XCTAssertEqual(SettingsFrame.preferredContentHeight, 640)
         XCTAssertEqual(
             SettingsFrame.contentHeight(usableHeight: 1400, titleBarHeight: 28),
-            780
+            640
+        )
+        XCTAssertEqual(
+            SettingsFrame.contentHeight(usableHeight: 1400, titleBarHeight: 78, preferred: 280),
+            280
         )
     }
 
     func testShortScreenLeavesRoomForTheTitleBarAndMargin() {
-        let usable = 800.0
-        let titleBar = 28.0
-        let content = SettingsFrame.contentHeight(usableHeight: usable, titleBarHeight: titleBar)
+        let usable = 500.0
+        let titleBar = 78.0
+        let content = SettingsFrame.contentHeight(
+            usableHeight: usable,
+            titleBarHeight: titleBar,
+            preferred: 640
+        )
         XCTAssertEqual(content, usable - titleBar - SettingsFrame.screenMargin)
         XCTAssertLessThanOrEqual(content + titleBar + SettingsFrame.screenMargin, usable)
-        XCTAssertLessThan(content, SettingsFrame.preferredContentHeight)
+        XCTAssertLessThan(content, 640)
     }
 
     func testContentHeightIsNeverTallerThanTheScreenOrThePreferredSize() {
@@ -93,6 +101,13 @@ final class SettingsHowToTests: XCTestCase {
             XCTAssertGreaterThanOrEqual(content, 0)
             XCTAssertLessThanOrEqual(content, SettingsFrame.preferredContentHeight)
             XCTAssertLessThanOrEqual(content + sample.titleBar, max(sample.usable, sample.titleBar))
+            let fitted = SettingsFrame.contentHeight(
+                usableHeight: sample.usable,
+                titleBarHeight: sample.titleBar,
+                preferred: 280
+            )
+            XCTAssertLessThanOrEqual(fitted, 280)
+            XCTAssertLessThanOrEqual(fitted, content)
         }
     }
 

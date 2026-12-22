@@ -1,6 +1,6 @@
 import Foundation
 
-/// The short How to use GridBack lines at the bottom of Settings.
+/// The short How to use GridBack lines on the Help tab of Settings.
 ///
 /// The first line follows the shortcut in use. VoiceOver reads that shortcut
 /// as words, in the same order the symbols are shown.

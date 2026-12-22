@@ -8,8 +8,9 @@ public enum TrackpadPinchSetting {
     public static let title = "Trackpad pinch"
     public static let detail = "Pinch in with 4 or 5 fingers to open, pinch out to close"
     /// Shown in Settings only while the pinch is on.
+    /// macOS 26 renamed this Trackpad gesture from Launchpad to Apps.
     public static let systemGestureNote =
-        "If macOS opens another gesture, turn off the Launchpad pinch in System Settings → Trackpad."
+        "If macOS opens Apps at the same time, turn off Apps in System Settings → Trackpad → More Gestures."
 
     public static func load(from defaults: UserDefaults = .standard) -> Bool {
         defaults.object(forKey: defaultsKey) as? Bool ?? false

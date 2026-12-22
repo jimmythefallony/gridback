@@ -250,12 +250,7 @@ final class FirstRunHintController: NSObject, NSWindowDelegate {
     }
 
     private func reject(_ rejection: ShortcutRejection) {
-        switch rejection {
-        case .needsModifier:
-            note = "Include Control, Option, or Command."
-        case .modifierKeyOnly:
-            note = "Press a letter, number, or function key together with Control, Option, or Command."
-        }
+        note = rejection.settingsMessage
         noteIsWarning = true
         reload()
     }

@@ -67,6 +67,6 @@ public enum DockHotCornerConflict {
         guard chosen != .off, isActive(action: action, modifier: modifier) else {
             return nil
         }
-        return "macOS already uses the \(chosen.displayLabel.lowercased()) corner. You can keep this choice, or pick a different corner."
+        return "macOS also uses the \(chosen.displayLabel.lowercased()) corner. Keep both, pick another corner, or change it in macOS."
     }
 }
