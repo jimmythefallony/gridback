@@ -47,6 +47,7 @@ struct AppGridView: View {
             }
         }
         .frame(width: layout.pageWidth, height: layout.gridHeight)
+        .gridBackGlassGroup()
         .onChange(of: model.voiceOverFocusToken) { _, _ in
             guard let id = model.voiceOverAppID, items.contains(where: { $0.id == id }) else { return }
             voiceOverAppID = id
@@ -152,12 +153,19 @@ struct FolderTile: View {
 
     private var folderIcon: some View {
         let mini = iconSide / 3.6
-        return RoundedRectangle(cornerRadius: iconSide * 0.22, style: .continuous)
-                .fill(ink.folderFill(armed: armed || isPressed).color)
-                .overlay {
-                    RoundedRectangle(cornerRadius: iconSide * 0.22, style: .continuous)
-                        .strokeBorder(ink.folderStroke(armed: armed || isPressed).color, lineWidth: (armed || isPressed) ? 3 : 1)
+        let shape = RoundedRectangle(
+            cornerRadius: iconSide * CGFloat(FolderPanelMetrics.tileCornerFactor),
+            style: .continuous
+        )
+        return shape
+            .fill(Color.clear)
+            .gridBackGlass(in: shape, focused: armed || isPressed)
+            .overlay {
+                if armed || isPressed {
+                    shape.fill(ink.folderFill(armed: true).color)
+                        .accessibilityHidden(true)
                 }
+            }
             .overlay {
                 LazyVGrid(columns: Array(repeating: SwiftUI.GridItem(.fixed(mini), spacing: 3), count: 3), spacing: 3) {
                     ForEach(0..<9, id: \.self) { index in
@@ -166,6 +174,11 @@ struct FolderTile: View {
                 }
                 .padding(iconSide * 0.12)
             }
+            .shadow(
+                color: ink.iconShadow.color.color,
+                radius: CGFloat(ink.iconShadow.radius),
+                y: CGFloat(ink.iconShadow.y)
+            )
     }
 
     private func miniIcon(_ image: NSImage?, side: CGFloat) -> some View {

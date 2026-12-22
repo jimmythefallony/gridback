@@ -105,6 +105,47 @@ public struct FolderIconBox: Equatable, Sendable {
     public var side: Double
 }
 
+/// How a folder opens and closes.
+///
+/// A click and a spring-loaded hold use the same motion: the closed tile
+/// grows into the open card over 0.28 seconds. Reduce Motion skips that
+/// morph and cross-fades the open card in 0.15 seconds. The first frame is
+/// always the closed tile, or the hidden open card when Reduce Motion is on,
+/// so a spring-loaded open cannot appear already fully open.
+public enum FolderMorph {
+    public static let duration: Double = 0.28
+    public static let titleDuration: Double = 0.2
+    public static let reduceMotionDuration: Double = 0.15
+
+    public enum Cause: Equatable, Sendable {
+        case click
+        case springLoad
+    }
+
+    public static func openDuration(reduceMotion: Bool) -> Double {
+        reduceMotion ? reduceMotionDuration : duration
+    }
+
+    public static func closeDuration(reduceMotion: Bool) -> Double {
+        reduceMotion ? reduceMotionDuration : duration
+    }
+
+    /// Reduce Motion keeps the card at its open size and fades it.
+    public static func morphsGeometry(reduceMotion: Bool) -> Bool {
+        !reduceMotion
+    }
+
+    /// Progress of the first painted frame. Click and spring-load match.
+    public static func startingProgress(cause: Cause, reduceMotion: Bool) -> Double {
+        _ = cause
+        return morphsGeometry(reduceMotion: reduceMotion) ? 0 : 1
+    }
+
+    public static func startingOpacity(reduceMotion: Bool) -> Double {
+        morphsGeometry(reduceMotion: reduceMotion) ? 1 : 0
+    }
+}
+
 public enum FolderPanelMetrics {
     public static let openCornerRadius: Double = 28
     public static let tileCornerFactor: Double = 0.22

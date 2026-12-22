@@ -29,6 +29,18 @@ extension View {
     ) -> some View {
         modifier(GridBackGlassModifier(shape: shape, interactive: interactive, focused: focused))
     }
+
+    /// Groups the Liquid Glass shapes on one grid page. Several closed
+    /// folders then share a backdrop sample instead of stacking extra blurs.
+    /// App icons and labels inside the group stay ordinary views.
+    @ViewBuilder
+    func gridBackGlassGroup() -> some View {
+        if #available(macOS 26.0, *) {
+            GlassEffectContainer { self }
+        } else {
+            self
+        }
+    }
 }
 
 private struct GridBackGlassModifier<S: InsettableShape>: ViewModifier, Animatable {
@@ -90,8 +102,9 @@ private struct GridBackGlassModifier<S: InsettableShape>: ViewModifier, Animatab
 
 /// Native Liquid Glass. `#available` is the only gate.
 ///
-/// One shape, so there is no `GlassEffectContainer`. A container is for
-/// several glass shapes that blend into each other.
+/// Folder pods on one page share a `GlassEffectContainer` so several closed
+/// folders do not each pay for a separate backdrop sample. Search, page
+/// controls, and the open card stay in their own shapes.
 private struct GridBackLiquidGlass<S: InsettableShape>: ViewModifier, Animatable {
     var enabled: Bool
     var interactive: Bool

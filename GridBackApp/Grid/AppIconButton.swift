@@ -22,6 +22,11 @@ struct AppIconButton: View {
             icon
                 .frame(width: iconSide, height: iconSide)
                 .scaleEffect(isPressed ? 1.06 : 1)
+                .shadow(
+                    color: ink.iconShadow.color.color,
+                    radius: CGFloat(ink.iconShadow.radius),
+                    y: CGFloat(ink.iconShadow.y)
+                )
                 .background {
                     FolderDropPlateView(phase: dropPhase, iconSide: iconSide, showHalo: dropHalo)
                 }

@@ -95,12 +95,13 @@ struct OverlayRootView: View {
                             .padding(.leading, chrome.originX)
                             .padding(.trailing, max(0, chrome.pageWidth - chrome.originX - chrome.gridWidth))
                     } else {
-                        // One layer for the whole page. The wallpaper is an AppKit image, so it does not zoom.
+                        // The wallpaper is an AppKit image, so it does not zoom.
+                        // The page is not flattened into one layer: closed
+                        // folder glass has to sample the wallpaper behind it.
                         pageStrip(pages: pages, layout: chrome)
                             .frame(width: chrome.pageWidth, height: chrome.gridHeight)
                             .scaleEffect(iconPageScale, anchor: .center)
                             .opacity(iconPageOpacity)
-                            .compositingGroup()
                             .position(
                                 x: overlay.size.width / 2,
                                 y: chrome.originY + chrome.gridHeight / 2
@@ -248,11 +249,11 @@ struct OverlayRootView: View {
             .onChange(of: model.folderCloseRequest) { _, _ in
                 holdDismiss = true
                 folderClosePulse += 1
-                guard !reduceMotion else {
-                    gridChromeVisible = true
-                    return
-                }
-                withAnimation(.easeIn(duration: 0.28)) {
+                let duration = FolderMorph.closeDuration(reduceMotion: reduceMotion)
+                let curve: Animation = reduceMotion
+                    ? .easeOut(duration: duration)
+                    : .easeIn(duration: duration)
+                withAnimation(curve) {
                     gridChromeVisible = true
                 }
             }
@@ -811,8 +812,14 @@ struct OverlayRootView: View {
                 insertionAnchor = tileAnchor(folderID, layout: layout)
                 clearDropSignal()
                 holdDismiss = false
-                model.beginHeldInsertion(folderID: folderID, index: 0)
-                model.openFolder(folderID)
+                // Open outside the reorder animation. The cover then paints
+                // the closed tile first and grows, the same as a click.
+                var openNow = Transaction()
+                openNow.disablesAnimations = true
+                withTransaction(openNow) {
+                    model.beginHeldInsertion(folderID: folderID, index: 0)
+                    model.openFolder(folderID)
+                }
             }
         }
         withAnimation(.easeInOut(duration: GridReorderMotion.displacedDuration)) {
@@ -1588,7 +1595,9 @@ private struct FolderCover: View {
                 availableHeight: layout.gridHeight,
                 appCount: max(arrangedIDs.count, 1)
             )
-            let progress = revealed ? 1.0 : 0.0
+            let morphs = FolderMorph.morphsGeometry(reduceMotion: reduceMotion)
+            let progress = morphs ? (revealed ? 1.0 : 0.0) : 1.0
+            let cardOpacity = morphs ? 1.0 : (revealed ? 1.0 : 0.0)
             let shape = FolderPanelMetrics.shape(
                 progress: progress,
                 tileSide: layout.iconSide,
@@ -1604,6 +1613,7 @@ private struct FolderCover: View {
                     .ignoresSafeArea()
                     .onTapGesture { beginClose() }
                 card(metrics: metrics, shape: shape, progress: progress)
+                    .opacity(cardOpacity)
                     .position(x: shape.centerX, y: shape.centerY)
                 title
                     .position(x: center.x, y: center.y - metrics.height / 2 - 28)
@@ -1624,20 +1634,7 @@ private struct FolderCover: View {
         .onAppear {
             seenClosePulse = closePulse
             name = folder.name
-            guard !closing else { return }
-            if reduceMotion {
-                revealed = true
-                titleShown = true
-                gridChromeVisible = false
-            } else {
-                withAnimation(.easeOut(duration: 0.28)) {
-                    revealed = true
-                }
-                withAnimation(.easeOut(duration: 0.2)) {
-                    titleShown = true
-                    gridChromeVisible = false
-                }
-            }
+            beginReveal()
         }
     }
 
@@ -1679,6 +1676,11 @@ private struct FolderCover: View {
                 let shown = id != hiddenID && (index < 9 || progress > 0.01)
                 iconImage(model.iconImages[id], side: icon.side)
                     .scaleEffect(model.pressedID == id ? 1.06 : 1)
+                    .shadow(
+                        color: ink.iconShadow.color.color,
+                        radius: CGFloat(ink.iconShadow.radius),
+                        y: CGFloat(ink.iconShadow.y)
+                    )
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(model.appsByID[id]?.displayName ?? id)
                     .accessibilityAddTraits(.isButton)
@@ -1741,18 +1743,48 @@ private struct FolderCover: View {
         .frame(width: side, height: side)
     }
 
+    /// Paint the closed tile, or the hidden open card, before the motion starts.
+    /// A spring-loaded open used to land on the wide card in one frame because
+    /// the reveal ran in the same turn as the drag update.
+    private func beginReveal() {
+        guard !closing else { return }
+        var snap = Transaction()
+        snap.disablesAnimations = true
+        withTransaction(snap) {
+            revealed = false
+            titleShown = false
+        }
+        DispatchQueue.main.async {
+            guard !self.closing else { return }
+            if self.reduceMotion {
+                withAnimation(.easeOut(duration: FolderMorph.reduceMotionDuration)) {
+                    self.revealed = true
+                    self.titleShown = true
+                    self.gridChromeVisible = false
+                }
+            } else {
+                withAnimation(.easeOut(duration: FolderMorph.duration)) {
+                    self.revealed = true
+                }
+                withAnimation(.easeOut(duration: FolderMorph.titleDuration)) {
+                    self.titleShown = true
+                    self.gridChromeVisible = false
+                }
+            }
+        }
+    }
+
     private func beginClose() {
         if closing {
             model.closeFolder()
             return
         }
         closing = true
-        if reduceMotion {
-            gridChromeVisible = true
-            model.closeFolder()
-            return
-        }
-        withAnimation(.easeIn(duration: 0.28), completionCriteria: .logicallyComplete) {
+        let duration = FolderMorph.closeDuration(reduceMotion: reduceMotion)
+        let curve: Animation = reduceMotion
+            ? .easeOut(duration: duration)
+            : .easeIn(duration: duration)
+        withAnimation(curve, completionCriteria: .logicallyComplete) {
             revealed = false
             titleShown = false
             gridChromeVisible = true
