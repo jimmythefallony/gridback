@@ -37,6 +37,18 @@ public enum Ink: Equatable, Sendable {
 
     public var label: InkColor { swatch.opacity(1) }
 
+    /// Soft shadow under an app icon so it sits above the blurred wallpaper.
+    /// Light ink uses a slightly stronger shadow on a dark picture. Dark ink
+    /// stays lighter so a pale fill does not pick up a heavy halo.
+    public var iconShadow: InkShadow {
+        switch self {
+        case .light:
+            return InkShadow(color: .black(opacity: 0.28), radius: 6, y: 2)
+        case .dark:
+            return InkShadow(color: .black(opacity: 0.16), radius: 5, y: 2)
+        }
+    }
+
     /// Shadow under app labels and names on a folder tile. Nil when the ink needs none.
     public var labelShadow: InkShadow? {
         switch self {

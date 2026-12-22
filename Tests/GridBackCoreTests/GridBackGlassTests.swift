@@ -2,6 +2,45 @@ import XCTest
 import GridBackCore
 
 final class GridBackGlassTests: XCTestCase {
+    func testClosedFolderPodsUseTheSameGlassStyleAsTheOpenCard() {
+        for ink in [Ink.light, Ink.dark] {
+            let closed = GridBackGlass.style(
+                ink: ink,
+                reduceTransparency: false,
+                increaseContrast: false,
+                liquidGlassAvailable: true
+            )
+            let opened = GridBackGlass.style(
+                ink: ink,
+                reduceTransparency: false,
+                increaseContrast: false,
+                liquidGlassAvailable: true
+            )
+            XCTAssertEqual(closed, opened)
+            XCTAssertEqual(closed.mode, .liquidGlass)
+            XCTAssertEqual(closed.borderWidth, 0)
+        }
+
+        let reduced = GridBackGlass.style(
+            ink: .light,
+            reduceTransparency: true,
+            increaseContrast: false,
+            liquidGlassAvailable: true
+        )
+        XCTAssertEqual(reduced.mode, .solid)
+        XCTAssertEqual(reduced.borderWidth, 1)
+        XCTAssertEqual(reduced.fill.opacity, 1, accuracy: 0.000_001)
+
+        let contrast = GridBackGlass.style(
+            ink: .dark,
+            reduceTransparency: false,
+            increaseContrast: true,
+            liquidGlassAvailable: true
+        )
+        XCTAssertEqual(contrast.borderWidth, 2)
+        XCTAssertEqual(contrast.focusRingWidth, 2)
+    }
+
     func testDefaultStyleUsesLiquidGlassWithoutAnExtraBorder() {
         for ink in [Ink.light, Ink.dark] {
             let style = GridBackGlass.style(

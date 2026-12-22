@@ -1050,4 +1050,36 @@ final class FolderTests: XCTestCase {
             .dismissGrid
         )
     }
+
+    func testFolderMorphMatchesTheClosedTileAndTheOpenCard() {
+        XCTAssertEqual(FolderMorph.duration, 0.28, accuracy: 0.000_001)
+        XCTAssertEqual(FolderMorph.titleDuration, 0.2, accuracy: 0.000_001)
+        XCTAssertEqual(FolderMorph.reduceMotionDuration, 0.15, accuracy: 0.000_001)
+        XCTAssertEqual(FolderMorph.openDuration(reduceMotion: false), 0.28, accuracy: 0.000_001)
+        XCTAssertEqual(FolderMorph.closeDuration(reduceMotion: false), 0.28, accuracy: 0.000_001)
+        XCTAssertEqual(FolderMorph.openDuration(reduceMotion: true), 0.15, accuracy: 0.000_001)
+        XCTAssertEqual(FolderMorph.closeDuration(reduceMotion: true), 0.15, accuracy: 0.000_001)
+        XCTAssertTrue(FolderMorph.morphsGeometry(reduceMotion: false))
+        XCTAssertFalse(FolderMorph.morphsGeometry(reduceMotion: true))
+        XCTAssertEqual(FolderPanelMetrics.tileCornerFactor, 0.22, accuracy: 0.000_001)
+        XCTAssertEqual(FolderPanelMetrics.openCornerRadius, 28, accuracy: 0.000_001)
+    }
+
+    func testClickAndSpringLoadStartFromTheClosedTile() {
+        for cause in [FolderMorph.Cause.click, FolderMorph.Cause.springLoad] {
+            XCTAssertEqual(FolderMorph.startingProgress(cause: cause, reduceMotion: false), 0, accuracy: 0.000_001)
+            XCTAssertEqual(FolderMorph.startingOpacity(reduceMotion: false), 1, accuracy: 0.000_001)
+            XCTAssertEqual(FolderMorph.startingProgress(cause: cause, reduceMotion: true), 1, accuracy: 0.000_001)
+            XCTAssertEqual(FolderMorph.startingOpacity(reduceMotion: true), 0, accuracy: 0.000_001)
+        }
+        XCTAssertEqual(
+            FolderMorph.startingProgress(cause: .click, reduceMotion: false),
+            FolderMorph.startingProgress(cause: .springLoad, reduceMotion: false)
+        )
+        XCTAssertEqual(
+            FolderMorph.openDuration(reduceMotion: false),
+            FolderDropFlight.duration,
+            accuracy: 0.000_001
+        )
+    }
 }
