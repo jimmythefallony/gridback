@@ -1,38 +1,47 @@
 import AppKit
+import Combine
 import GridBackCore
 import os
 import SwiftUI
 
+/// Owns the four toolbar tabs. The window title follows the selected tab.
+private final class SettingsTabsController: NSTabViewController {
+    var onSelect: (() -> Void)?
+
+    override func tabView(_ tabView: NSTabView, didSelect tabViewItem: NSTabViewItem?) {
+        super.tabView(tabView, didSelect: tabViewItem)
+        onSelect?()
+    }
+}
+
 final class SettingsWindowController: NSObject, NSWindowDelegate {
     private var model: GridBackModel?
+    private var loginItem: LoginItemModel?
     private var monitor: Any?
     private var settingsWindow: NSWindow?
+    private var tabsController: SettingsTabsController?
+    private var modelChange: AnyCancellable?
+    private var loginChange: AnyCancellable?
+    private var fitting = false
     private let chrome = SettingsChrome()
     /// Settings became key, or was shown again. The folder line refreshes from here, not from the view.
     var onNeedsRefresh: (() -> Void)?
     private let log = Logger(subsystem: "com.jimmythefallony.GridBack", category: "settings")
 
-    /// `sectionID` switches to the tab that holds that section and scrolls it into view.
+    /// `sectionID` switches to the tab that holds that section.
     /// Nil leaves the current tab alone.
     func show(model: GridBackModel, loginItem: LoginItemModel, sectionID: String? = nil) {
         self.model = model
+        self.loginItem = loginItem
         loginItem.refresh()
         model.refreshLaunchpadImportAvailability()
         chrome.reveal(sectionID)
         if settingsWindow == nil {
-            let hosting = NSHostingController(
-                rootView: SettingsView(model: model, loginItem: loginItem, chrome: chrome)
-            )
-            let window = NSWindow(contentViewController: hosting)
-            window.title = String(localized: "GridBack Settings")
-            window.styleMask = [.titled, .closable]
-            window.isReleasedWhenClosed = false
-            window.delegate = self
-            // A floating window would cover System Settings after the privacy link.
-            window.level = .normal
-            window.acceptsMouseMovedEvents = true
+            let window = makeWindow(model: model, loginItem: loginItem)
             settingsWindow = window
+            observeContentSize(model: model, loginItem: loginItem)
         }
+        selectTab(chrome.tab)
         fitToScreen()
         NSApp.unhide(nil)
         // Cooperative activate() is sometimes declined for an accessory app, so
@@ -45,28 +54,107 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         onNeedsRefresh?()
         logShowFront(pass: "now")
         DispatchQueue.main.async { [weak self] in
-            // SwiftUI adds the tab toolbar after the first layout.
+            // The tab toolbar is in place after the first layout, so measure again.
             self?.fitToScreen()
             self?.logShowFront(pass: "next")
         }
     }
 
-    /// Keeps the window within the usable screen. A tall screen stays at the preferred size.
+    /// Native Settings tabs: a symbol and a one-word label in the window toolbar.
+    private func makeWindow(model: GridBackModel, loginItem: LoginItemModel) -> NSWindow {
+        let tabs = SettingsTabsController()
+        tabs.tabStyle = .toolbar
+        if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+            tabs.transitionOptions = []
+        }
+        for tab in SettingsTab.allCases {
+            let hosting = NSHostingController(
+                rootView: SettingsTabView(tab: tab, model: model, loginItem: loginItem)
+            )
+            hosting.sizingOptions = [.preferredContentSize]
+            let item = NSTabViewItem(viewController: hosting)
+            item.label = tab.title
+            item.image = NSImage(systemSymbolName: tab.symbolName, accessibilityDescription: tab.title)
+            item.identifier = tab.rawValue
+            tabs.addTabViewItem(item)
+        }
+        tabs.onSelect = { [weak self] in
+            self?.tabSelectionChanged()
+        }
+        let window = NSWindow(contentViewController: tabs)
+        window.styleMask = [.titled, .closable]
+        window.isReleasedWhenClosed = false
+        window.delegate = self
+        // A floating window would cover System Settings after the privacy link.
+        window.level = .normal
+        window.acceptsMouseMovedEvents = true
+        tabsController = tabs
+        return window
+    }
+
+    /// A toolbar click changes the tab. Record it, title the window, and fit the height.
+    private func tabSelectionChanged() {
+        guard let tabsController,
+              SettingsTab.allCases.indices.contains(tabsController.selectedTabViewItemIndex) else { return }
+        let tab = SettingsTab.allCases[tabsController.selectedTabViewItemIndex]
+        chrome.select(tab)
+        settingsWindow?.title = tab.title
+        fitToScreen()
+    }
+
+    /// Menu items and error notices set the tab. This does not write the toolbar selection by hand.
+    private func selectTab(_ tab: SettingsTab) {
+        guard let index = SettingsTab.allCases.firstIndex(of: tab) else { return }
+        tabsController?.selectedTabViewItemIndex = index
+        settingsWindow?.title = tab.title
+    }
+
+    /// A note appearing or disappearing changes the tab's height.
+    private func observeContentSize(model: GridBackModel, loginItem: LoginItemModel) {
+        modelChange = model.objectWillChange.sink { [weak self] _ in
+            DispatchQueue.main.async {
+                self?.fitToScreen()
+            }
+        }
+        loginChange = loginItem.objectWillChange.sink { [weak self] _ in
+            DispatchQueue.main.async {
+                self?.fitToScreen()
+            }
+        }
+    }
+
+    /// Sizes the window to the selected tab, and keeps it on screen.
     private func fitToScreen() {
-        guard let window = settingsWindow else { return }
+        guard let window = settingsWindow, !fitting else { return }
+        fitting = true
+        defer { fitting = false }
         let screen = window.screen ?? NSScreen.main ?? NSScreen.screens.first
         let titleBar = Double(window.frameRect(forContentRect: .zero).height)
-        // Without a screen, keep the preferred height. A real screen can make it shorter.
+        let preferred = measuredContentHeight()
+        // Without a screen, keep the measured height. A real screen can make it shorter.
         let usableHeight = screen.map { Double($0.visibleFrame.height) }
-            ?? (SettingsFrame.preferredContentHeight + titleBar + SettingsFrame.screenMargin)
-        let height = SettingsFrame.contentHeight(usableHeight: usableHeight, titleBarHeight: titleBar)
-        chrome.contentHeight = CGFloat(height)
+            ?? (preferred + titleBar + SettingsFrame.screenMargin)
+        let height = SettingsFrame.contentHeight(
+            usableHeight: usableHeight,
+            titleBarHeight: titleBar,
+            preferred: preferred
+        )
+        let top = window.frame.maxY
         window.setContentSize(NSSize(
             width: CGFloat(SettingsFrame.contentWidth),
             height: CGFloat(height)
         ))
-        guard let visible = screen?.visibleFrame else { return }
         var frame = window.frame
+        // Keep the top edge still when the tab's height changes.
+        if window.isVisible {
+            frame.origin.y = top - frame.height
+        }
+        guard let visible = screen?.visibleFrame else {
+            if frame != window.frame {
+                window.setFrame(frame, display: window.isVisible)
+            }
+            return
+        }
         if frame.maxX > visible.maxX {
             frame.origin.x -= frame.maxX - visible.maxX
         }
@@ -82,6 +170,27 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         if frame != window.frame {
             window.setFrame(frame, display: window.isVisible)
         }
+    }
+
+    /// Ideal height of the selected tab, including the quit note when it is showing.
+    private func measuredContentHeight() -> Double {
+        guard let model, let loginItem else { return SettingsFrame.preferredContentHeight }
+        let measure = NSHostingView(
+            rootView: SettingsTabView(
+                tab: chrome.tab,
+                model: model,
+                loginItem: loginItem,
+                refreshesOnAppear: false
+            )
+            .fixedSize(horizontal: false, vertical: true)
+        )
+        measure.frame = NSRect(x: 0, y: 0, width: CGFloat(SettingsFrame.contentWidth), height: 10)
+        measure.layoutSubtreeIfNeeded()
+        let height = Double(measure.fittingSize.height)
+        if height > 80 {
+            return height
+        }
+        return SettingsFrame.preferredContentHeight
     }
 
     /// Local only. Nothing here is sent off the Mac.

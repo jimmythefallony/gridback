@@ -1,127 +1,152 @@
 import GridBackCore
 import SwiftUI
 
-struct SettingsView: View {
+/// One Settings tab. The grouped form scrolls itself, so this view does not wrap it in a scroll view.
+struct SettingsTabView: View {
+    let tab: SettingsTab
     @ObservedObject var model: GridBackModel
     @ObservedObject var loginItem: LoginItemModel
-    @ObservedObject var chrome: SettingsChrome
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The window measures a copy of this view. That copy must not refresh Settings.
+    var refreshesOnAppear = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            TabView(selection: Binding(
-                get: { chrome.tab },
-                set: { chrome.select($0) }
-            )) {
-                Tab(SettingsTab.general.title, systemImage: SettingsTab.general.symbolName, value: SettingsTab.general) {
-                    TabPage(chrome: chrome, content: generalForm)
-                }
-                Tab(SettingsTab.opening.title, systemImage: SettingsTab.opening.symbolName, value: SettingsTab.opening) {
-                    TabPage(chrome: chrome, content: openingForm)
-                }
-                Tab(SettingsTab.layout.title, systemImage: SettingsTab.layout.symbolName, value: SettingsTab.layout) {
-                    TabPage(chrome: chrome, content: layoutForm)
-                }
-                Tab(SettingsTab.help.title, systemImage: SettingsTab.help.symbolName, value: SettingsTab.help) {
-                    TabPage(chrome: chrome, content: helpForm)
-                }
-            }
-            .transaction { transaction in
-                if reduceMotion {
-                    transaction.disablesAnimations = true
-                }
-            }
-
+            form
+                .formStyle(.grouped)
+                .accessibilityIdentifier(SettingsFrame.scrollID)
             quitFooter
         }
-        .frame(
-            width: CGFloat(SettingsFrame.contentWidth),
-            height: chrome.contentHeight,
-            alignment: .topLeading
-        )
+        .frame(width: CGFloat(SettingsFrame.contentWidth), alignment: .topLeading)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(InterfaceIdentifiers.settings)
         .onAppear {
+            guard refreshesOnAppear else { return }
             loginItem.refresh()
             model.refreshLaunchpadImportAvailability()
             model.refreshHotCornerConflict()
         }
     }
 
-    private var generalForm: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            loginSection
-                .id(SettingsSectionID.loginItem)
-            Divider()
-            hapticSection
-                .id(SettingsSectionID.folderHaptic)
+    @ViewBuilder
+    private var form: some View {
+        switch tab {
+        case .general:
+            generalForm
+        case .opening:
+            openingForm
+        case .layout:
+            layoutForm
+        case .help:
+            helpForm
         }
-        .padding(24)
+    }
+
+    private var generalForm: some View {
+        Form {
+            Section {
+                loginSection
+                    .id(SettingsSectionID.loginItem)
+            }
+            Section {
+                hapticSection
+                    .id(SettingsSectionID.folderHaptic)
+            }
+        }
     }
 
     private var openingForm: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            shortcutSection
-                .id(SettingsSectionID.shortcut)
-            Divider()
-            hotCornerSection
-                .id(SettingsSectionID.hotCorner)
-            Divider()
-            pinchSection
-                .id(SettingsSectionID.trackpadPinch)
+        Form {
+            Section {
+                shortcutSection
+                    .id(SettingsSectionID.shortcut)
+            } header: {
+                Text(String(localized: "Keyboard shortcut"))
+            }
+            Section {
+                hotCornerSection
+                    .id(SettingsSectionID.hotCorner)
+            } header: {
+                Text(String(localized: "Hot corner"))
+            }
+            Section {
+                pinchSection
+                    .id(SettingsSectionID.trackpadPinch)
+            } header: {
+                Text(String(localized: "Trackpad pinch"))
+            }
         }
-        .padding(24)
     }
 
     private var layoutForm: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            layoutFileSection
-                .id(SettingsSectionID.layoutFileHeading)
-            Divider()
-            launchpadSection
-                .id(SettingsSectionID.launchpadImport)
+        Form {
+            Section {
+                layoutFileSection
+                    .id(SettingsSectionID.layoutFileHeading)
+            } header: {
+                Text(String(localized: "Backup & restore"))
+                    .accessibilityIdentifier(InterfaceIdentifiers.layoutFileHeading)
+            }
+            Section {
+                launchpadSection
+                    .id(SettingsSectionID.launchpadImport)
+            } header: {
+                Text(String(localized: "Old Launchpad layout"))
+                    .accessibilityIdentifier(InterfaceIdentifiers.launchpadImport)
+            }
             if model.folderAccessReady {
-                folderSection(
-                    place: model.folderAccessPlace.map {
-                        FolderAccessStatusCopy.placePhrase($0, volumeKind: model.folderAccessVolumeKind)
-                    },
-                    status: FolderAccessStatusCopy.line(model.folderAccessStatus),
-                    detail: FolderAccessStatusCopy.detail(model.folderAccessStatus),
-                    hint: FolderAccessStatusCopy.hint(for: model.folderAccessStatus),
-                    action: FolderAccessStatusCopy.action(model.folderAccessStatus),
-                    busy: model.folderAccessBusy
-                )
-                .id(SettingsSectionID.wallpaperFolder)
+                Section {
+                    folderSection(
+                        place: model.folderAccessPlace.map {
+                            FolderAccessStatusCopy.placePhrase($0, volumeKind: model.folderAccessVolumeKind)
+                        },
+                        status: FolderAccessStatusCopy.line(model.folderAccessStatus),
+                        detail: FolderAccessStatusCopy.detail(model.folderAccessStatus),
+                        hint: FolderAccessStatusCopy.hint(for: model.folderAccessStatus),
+                        action: FolderAccessStatusCopy.action(model.folderAccessStatus),
+                        busy: model.folderAccessBusy
+                    )
+                    .id(SettingsSectionID.wallpaperFolder)
+                } header: {
+                    Text(FolderAccessStatusCopy.rowTitle)
+                        .accessibilityIdentifier(InterfaceIdentifiers.wallpaperFolder)
+                }
             } else if let folder = previewFolder {
-                folderSection(
-                    place: folder.place,
-                    status: folder.status,
-                    detail: folder.detail,
-                    hint: folder.hint,
-                    action: .openPrivacySettings,
-                    busy: false
-                )
-                .id(SettingsSectionID.wallpaperFolder)
+                Section {
+                    folderSection(
+                        place: folder.place,
+                        status: folder.status,
+                        detail: folder.detail,
+                        hint: folder.hint,
+                        action: .openPrivacySettings,
+                        busy: false
+                    )
+                    .id(SettingsSectionID.wallpaperFolder)
+                } header: {
+                    Text(FolderAccessStatusCopy.rowTitle)
+                        .accessibilityIdentifier(InterfaceIdentifiers.wallpaperFolder)
+                }
             }
         }
-        .padding(24)
     }
 
     private var helpForm: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HowToUseSection(model: model)
+        Form {
+            Section {
+                HowToUseSection(model: model)
+            }
             if let versionLine {
-                Text(versionLine)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .textSelection(.enabled)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityLabel(versionLine)
-                    .accessibilityIdentifier(SettingsFrame.versionID)
-                    .id(SettingsSectionID.version)
+                Section {
+                    Text(versionLine)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityLabel(versionLine)
+                        .accessibilityIdentifier(SettingsFrame.versionID)
+                        .id(SettingsSectionID.version)
+                }
             }
         }
-        .padding(24)
     }
 
     @ViewBuilder
@@ -154,10 +179,7 @@ struct SettingsView: View {
     }
 
     private var shortcutSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(String(localized: "Keyboard shortcut"))
-                .font(.headline)
-                .accessibilityAddTraits(.isHeader)
+        VStack(alignment: .leading, spacing: 10) {
             Text(model.shortcut.displayString)
                 .font(.system(size: 28, weight: .semibold, design: .rounded))
                 .accessibilityLabel(String(localized: "Current shortcut \(model.shortcut.displayString)"))
@@ -205,7 +227,7 @@ struct SettingsView: View {
     }
 
     private var hotCornerSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 10) {
             Picker(String(localized: "Hot corner"), selection: Binding(
                 get: { model.hotCorner },
                 set: { model.setHotCorner($0) }
@@ -215,7 +237,9 @@ struct SettingsView: View {
                 }
             }
             .pickerStyle(.menu)
+            .labelsHidden()
             .accessibilityIdentifier(InterfaceIdentifiers.hotCorner)
+            .accessibilityLabel(String(localized: "Hot corner"))
 
             if let note = model.hotCornerConflictNote {
                 MacOverlapNote(
@@ -229,7 +253,7 @@ struct SettingsView: View {
     }
 
     private var pinchSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 10) {
             Toggle(String(localized: "Trackpad pinch"), isOn: Binding(
                 get: { model.trackpadPinchEnabled },
                 set: { model.setTrackpadPinchEnabled($0) }
@@ -253,7 +277,7 @@ struct SettingsView: View {
     }
 
     private var loginSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 10) {
             Toggle(String(localized: "Start GridBack at login"), isOn: Binding(
                 get: { loginItem.state.isOn },
                 set: { loginItem.setEnabled($0) }
@@ -299,15 +323,10 @@ struct SettingsView: View {
             set: { model.setFolderDropHaptic($0) }
         ))
         .accessibilityIdentifier(InterfaceIdentifiers.folderHaptic)
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var layoutFileSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(String(localized: "Backup & restore"))
-                .font(.headline)
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier(InterfaceIdentifiers.layoutFileHeading)
+        VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
                 Button(String(localized: "Export layout…")) {
                     model.exportLayout()
@@ -330,11 +349,7 @@ struct SettingsView: View {
     }
 
     private var launchpadSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(String(localized: "Old Launchpad layout"))
-                .font(.headline)
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier(InterfaceIdentifiers.launchpadImport)
+        VStack(alignment: .leading, spacing: 10) {
             Button(String(localized: "Import old Launchpad layout…")) {
                 model.importOldLaunchpadLayout()
             }
@@ -358,12 +373,7 @@ struct SettingsView: View {
         action: FolderAccessAction?,
         busy: Bool
     ) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Divider()
-            Text(FolderAccessStatusCopy.rowTitle)
-                .font(.headline)
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier(InterfaceIdentifiers.wallpaperFolder)
+        VStack(alignment: .leading, spacing: 10) {
             if let place {
                 Text(place)
                     .font(.body)
@@ -486,48 +496,6 @@ struct SettingsView: View {
     }
 }
 
-/// One Settings tab. The scroll view is created with its page, so a tab change
-/// does not capture a builder and starts at the top.
-private struct TabPage<Content: View>: View {
-    @ObservedObject var chrome: SettingsChrome
-    var content: Content
-
-    var body: some View {
-        ScrollViewReader { proxy in
-            ScrollView {
-                content
-                    .frame(maxWidth: .infinity, alignment: .topLeading)
-            }
-            .scrollBounceBehavior(.basedOnSize)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .accessibilityIdentifier(SettingsFrame.scrollID)
-            .onAppear {
-                reveal(proxy)
-            }
-            .onChange(of: chrome.scrollToken) { _, _ in
-                reveal(proxy)
-            }
-        }
-    }
-
-    /// A second pass waits until the scroll view has a height. The move is not animated.
-    private func reveal(_ proxy: ScrollViewProxy) {
-        guard let sectionID = chrome.sectionID else { return }
-        scroll(proxy, to: sectionID)
-        DispatchQueue.main.async {
-            scroll(proxy, to: sectionID)
-        }
-    }
-
-    private func scroll(_ proxy: ScrollViewProxy, to sectionID: String) {
-        var transaction = Transaction()
-        transaction.disablesAnimations = true
-        withTransaction(transaction) {
-            proxy.scrollTo(sectionID, anchor: .top)
-        }
-    }
-}
-
 /// Hidden when the trigger does not overlap macOS. The link only opens System Settings.
 private struct MacOverlapNote: View {
     var text: String
@@ -560,15 +528,11 @@ private struct MacOverlapNote: View {
     }
 }
 
-/// Window height, the selected tab, and a section id to scroll into view.
+/// The selected tab, and a section id a deep link asked to show.
 final class SettingsChrome: ObservableObject {
-    @Published var contentHeight: CGFloat = CGFloat(SettingsFrame.preferredContentHeight)
-    /// The toolbar tabs and the page both follow this.
     @Published private(set) var tab: SettingsTab = .general
     /// Accessibility id inside the selected tab. Nil leaves the scroll position alone.
     @Published var sectionID: String?
-    /// Bumps when a section should be revealed, including when the window is already open.
-    @Published private(set) var scrollToken = 0
 
     /// A click on a toolbar tab. Does not scroll.
     func select(_ tab: SettingsTab) {
@@ -577,7 +541,7 @@ final class SettingsChrome: ObservableObject {
         sectionID = nil
     }
 
-    /// Switches to the tab that holds `sectionID`, then scrolls that section into view.
+    /// Switches to the tab that holds `sectionID`.
     /// Nil leaves the current tab alone.
     func reveal(_ sectionID: String?) {
         let destination = SettingsReveal.destination(sectionID: sectionID, current: tab)
@@ -585,8 +549,6 @@ final class SettingsChrome: ObservableObject {
             tab = destination.tab
         }
         self.sectionID = destination.sectionID
-        guard destination.sectionID != nil else { return }
-        scrollToken += 1
     }
 }
 
@@ -596,7 +558,7 @@ private struct HowToUseSection: View {
 
     var body: some View {
         let lines = HowToUseGridBack.lines(shortcut: model.shortcut)
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 10) {
             Text(HowToUseGridBack.heading)
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)

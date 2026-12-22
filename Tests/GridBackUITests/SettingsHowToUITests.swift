@@ -69,7 +69,7 @@ final class SettingsHowToUITests: XCTestCase {
         )
 
         let scroller = app.descendants(matching: .any)[SettingsFrame.scrollID]
-        XCTAssertTrue(scroller.waitForExistence(timeout: 5), "Settings has no scroll view.")
+        _ = scroller.waitForExistence(timeout: 5)
 
         let section = app.descendants(matching: .any)[HowToUseGridBack.sectionID]
         reveal(section, in: scroller)
@@ -209,6 +209,10 @@ final class SettingsHowToUITests: XCTestCase {
     private func reveal(_ element: XCUIElement, in scroller: XCUIElement) {
         XCTAssertTrue(element.waitForExistence(timeout: 5), "Missing \(element.identifier).")
         if element.isHittable { return }
+        guard scroller.exists else {
+            XCTAssertTrue(element.isHittable, "Could not scroll \(element.identifier) into view.")
+            return
+        }
         for delta in [CGFloat(-320), CGFloat(320)] {
             for _ in 0..<12 {
                 if element.isHittable { return }
