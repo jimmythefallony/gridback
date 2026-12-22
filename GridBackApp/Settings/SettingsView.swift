@@ -10,13 +10,11 @@ struct SettingsTabView: View {
     var refreshesOnAppear = true
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            form
-                .formStyle(.grouped)
-                .accessibilityIdentifier(SettingsFrame.scrollID)
-            quitFooter
-        }
-        .frame(width: CGFloat(SettingsFrame.contentWidth), alignment: .topLeading)
+        form
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                quitFooter
+            }
+            .frame(width: CGFloat(SettingsFrame.contentWidth), alignment: .topLeading)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(InterfaceIdentifiers.settings)
         .onAppear {
@@ -45,50 +43,47 @@ struct SettingsTabView: View {
         Form {
             Section {
                 loginSection
-                    .id(SettingsSectionID.loginItem)
             }
             Section {
                 hapticSection
-                    .id(SettingsSectionID.folderHaptic)
             }
         }
+        .formStyle(.grouped)
+        .accessibilityIdentifier(SettingsFrame.scrollID)
     }
 
     private var openingForm: some View {
         Form {
             Section {
                 shortcutSection
-                    .id(SettingsSectionID.shortcut)
             } header: {
                 Text(String(localized: "Keyboard shortcut"))
             }
             Section {
                 hotCornerSection
-                    .id(SettingsSectionID.hotCorner)
             } header: {
                 Text(String(localized: "Hot corner"))
             }
             Section {
                 pinchSection
-                    .id(SettingsSectionID.trackpadPinch)
             } header: {
                 Text(String(localized: "Trackpad pinch"))
             }
         }
+        .formStyle(.grouped)
+        .accessibilityIdentifier(SettingsFrame.scrollID)
     }
 
     private var layoutForm: some View {
         Form {
             Section {
                 layoutFileSection
-                    .id(SettingsSectionID.layoutFileHeading)
             } header: {
                 Text(String(localized: "Backup & restore"))
                     .accessibilityIdentifier(InterfaceIdentifiers.layoutFileHeading)
             }
             Section {
                 launchpadSection
-                    .id(SettingsSectionID.launchpadImport)
             } header: {
                 Text(String(localized: "Old Launchpad layout"))
                     .accessibilityIdentifier(InterfaceIdentifiers.launchpadImport)
@@ -105,7 +100,6 @@ struct SettingsTabView: View {
                         action: FolderAccessStatusCopy.action(model.folderAccessStatus),
                         busy: model.folderAccessBusy
                     )
-                    .id(SettingsSectionID.wallpaperFolder)
                 } header: {
                     Text(FolderAccessStatusCopy.rowTitle)
                         .accessibilityIdentifier(InterfaceIdentifiers.wallpaperFolder)
@@ -120,13 +114,14 @@ struct SettingsTabView: View {
                         action: .openPrivacySettings,
                         busy: false
                     )
-                    .id(SettingsSectionID.wallpaperFolder)
                 } header: {
                     Text(FolderAccessStatusCopy.rowTitle)
                         .accessibilityIdentifier(InterfaceIdentifiers.wallpaperFolder)
                 }
             }
         }
+        .formStyle(.grouped)
+        .accessibilityIdentifier(SettingsFrame.scrollID)
     }
 
     private var helpForm: some View {
@@ -147,6 +142,8 @@ struct SettingsTabView: View {
                 }
             }
         }
+        .formStyle(.grouped)
+        .accessibilityIdentifier(SettingsFrame.scrollID)
     }
 
     @ViewBuilder
@@ -178,143 +175,133 @@ struct SettingsTabView: View {
         }
     }
 
+    @ViewBuilder
     private var shortcutSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(model.shortcut.displayString)
-                .font(.system(size: 28, weight: .semibold, design: .rounded))
-                .accessibilityLabel(String(localized: "Current shortcut \(model.shortcut.displayString)"))
-                .accessibilityIdentifier(InterfaceIdentifiers.shortcut)
+        Text(model.shortcut.displayString)
+            .font(.system(size: 28, weight: .semibold, design: .rounded))
+            .accessibilityLabel(String(localized: "Current shortcut \(model.shortcut.displayString)"))
+            .accessibilityIdentifier(InterfaceIdentifiers.shortcut)
 
-            if let failure = model.hotkeyFailure ?? previewHotkeyFailure {
-                Text(failure)
-                    .font(.callout)
-                    .foregroundStyle(.red)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            if let note = model.voiceOverShortcutNote ?? previewVoiceOverNote {
-                Text(note)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            Text(model.shortcutStatus ?? ShortcutNotices.settingsHint)
+        if let failure = model.hotkeyFailure ?? previewHotkeyFailure {
+            Text(failure)
                 .font(.callout)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.red)
                 .fixedSize(horizontal: false, vertical: true)
+        }
 
-            HStack(spacing: 10) {
-                Button(model.isRecordingShortcut ? String(localized: "Press a shortcut…") : String(localized: "Change Shortcut")) {
-                    model.beginShortcutRecording()
-                }
-                .disabled(model.isRecordingShortcut)
-                Button(String(localized: "Reset to Default")) {
-                    model.resetShortcutToDefault()
-                }
-            }
-
-            if let note = ShortcutNotices.bareF4Note(for: model.shortcut) {
-                MacOverlapNote(text: note, pane: .keyboard)
-            }
-
-            Text(String(localized: "GridBack listens for this shortcut while it is running in the menu bar. If a shortcut can't be registered, open the grid from the menu and try a different one."))
-                .font(.callout)
+        if let note = model.voiceOverShortcutNote ?? previewVoiceOverNote {
+            Text(note)
+                .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+
+        Text(model.shortcutStatus ?? ShortcutNotices.settingsHint)
+            .font(.callout)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+
+        HStack(spacing: 10) {
+            Button(model.isRecordingShortcut ? String(localized: "Press a shortcut…") : String(localized: "Change Shortcut")) {
+                model.beginShortcutRecording()
+            }
+            .disabled(model.isRecordingShortcut)
+            Button(String(localized: "Reset to Default")) {
+                model.resetShortcutToDefault()
+            }
+        }
+
+        if let note = ShortcutNotices.bareF4Note(for: model.shortcut) {
+            MacOverlapNote(text: note, pane: .keyboard)
+        }
+
+        Text(String(localized: "GridBack listens for this shortcut while it is running in the menu bar. If a shortcut can't be registered, open the grid from the menu and try a different one."))
+            .font(.callout)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
+    @ViewBuilder
     private var hotCornerSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Picker(String(localized: "Hot corner"), selection: Binding(
-                get: { model.hotCorner },
-                set: { model.setHotCorner($0) }
-            )) {
-                ForEach(HotCorner.allCases, id: \.self) { corner in
-                    Text(corner.displayLabel).tag(corner)
-                }
-            }
-            .pickerStyle(.menu)
-            .labelsHidden()
-            .accessibilityIdentifier(InterfaceIdentifiers.hotCorner)
-            .accessibilityLabel(String(localized: "Hot corner"))
-
-            if let note = model.hotCornerConflictNote {
-                MacOverlapNote(
-                    text: note,
-                    pane: .desktopAndDock,
-                    identifier: InterfaceIdentifiers.hotCornerConflict
-                )
+        Picker(String(localized: "Hot corner"), selection: Binding(
+            get: { model.hotCorner },
+            set: { model.setHotCorner($0) }
+        )) {
+            ForEach(HotCorner.allCases, id: \.self) { corner in
+                Text(corner.displayLabel).tag(corner)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .pickerStyle(.menu)
+        .accessibilityIdentifier(InterfaceIdentifiers.hotCorner)
+
+        if let note = model.hotCornerConflictNote {
+            MacOverlapNote(
+                text: note,
+                pane: .desktopAndDock,
+                identifier: InterfaceIdentifiers.hotCornerConflict
+            )
+        }
     }
 
+    @ViewBuilder
     private var pinchSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Toggle(String(localized: "Trackpad pinch"), isOn: Binding(
-                get: { model.trackpadPinchEnabled },
-                set: { model.setTrackpadPinchEnabled($0) }
-            ))
-            .accessibilityIdentifier(InterfaceIdentifiers.trackpadPinch)
+        Toggle(String(localized: "Trackpad pinch"), isOn: Binding(
+            get: { model.trackpadPinchEnabled },
+            set: { model.setTrackpadPinchEnabled($0) }
+        ))
+        .accessibilityIdentifier(InterfaceIdentifiers.trackpadPinch)
 
-            Text(TrackpadPinchSetting.detail)
+        Text(TrackpadPinchSetting.detail)
+            .font(.callout)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+
+        if model.trackpadPinchEnabled {
+            MacOverlapNote(
+                text: TrackpadPinchSetting.systemGestureNote,
+                pane: .trackpad,
+                identifier: InterfaceIdentifiers.trackpadPinchNote
+            )
+        }
+    }
+
+    @ViewBuilder
+    private var loginSection: some View {
+        Toggle(String(localized: "Start GridBack at login"), isOn: Binding(
+            get: { loginItem.state.isOn },
+            set: { loginItem.setEnabled($0) }
+        ))
+        .id(loginItem.revision)
+        .accessibilityIdentifier(InterfaceIdentifiers.loginItem)
+
+        if let failure = loginItem.state.failure {
+            Text(failureMessage(failure))
+                .font(.callout)
+                .foregroundStyle(.red)
+                .fixedSize(horizontal: false, vertical: true)
+        } else if showsPreviewNotices {
+            Text(failureMessage(.couldNotTurnOn))
+                .font(.callout)
+                .foregroundStyle(.red)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+
+        if loginItem.state.needsApproval || showsPreviewNotices {
+            Text(String(localized: "macOS needs your approval in Login Items before GridBack will open at login."))
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-
-            if model.trackpadPinchEnabled {
-                MacOverlapNote(
-                    text: TrackpadPinchSetting.systemGestureNote,
-                    pane: .trackpad,
-                    identifier: InterfaceIdentifiers.trackpadPinchNote
-                )
+            Button(String(localized: "Open Login Items")) {
+                loginItem.openSystemSettingsLoginItems()
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
 
-    private var loginSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Toggle(String(localized: "Start GridBack at login"), isOn: Binding(
-                get: { loginItem.state.isOn },
-                set: { loginItem.setEnabled($0) }
-            ))
-            .id(loginItem.revision)
-            .accessibilityIdentifier(InterfaceIdentifiers.loginItem)
-
-            if let failure = loginItem.state.failure {
-                Text(failureMessage(failure))
-                    .font(.callout)
-                    .foregroundStyle(.red)
-                    .fixedSize(horizontal: false, vertical: true)
-            } else if showsPreviewNotices {
-                Text(failureMessage(.couldNotTurnOn))
-                    .font(.callout)
-                    .foregroundStyle(.red)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            if loginItem.state.needsApproval || showsPreviewNotices {
-                Text(String(localized: "macOS needs your approval in Login Items before GridBack will open at login."))
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                Button(String(localized: "Open Login Items")) {
-                    loginItem.openSystemSettingsLoginItems()
-                }
-            }
-
-            if loginItem.state.notFound || showsPreviewNotices {
-                Text(String(localized: "macOS can't use this copy of GridBack for login. Move GridBack into your Applications folder and open that copy, then try again."))
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+        if loginItem.state.notFound || showsPreviewNotices {
+            Text(String(localized: "macOS can't use this copy of GridBack for login. Move GridBack into your Applications folder and open that copy, then try again."))
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var hapticSection: some View {
@@ -325,46 +312,43 @@ struct SettingsTabView: View {
         .accessibilityIdentifier(InterfaceIdentifiers.folderHaptic)
     }
 
+    @ViewBuilder
     private var layoutFileSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 10) {
-                Button(String(localized: "Export layout…")) {
-                    model.exportLayout()
-                }
-                .accessibilityLabel(String(localized: "Export layout"))
-                .accessibilityIdentifier(InterfaceIdentifiers.exportLayout)
-                Button(String(localized: "Restore layout…")) {
-                    model.restoreLayout()
-                }
-                .accessibilityLabel(String(localized: "Restore layout"))
-                .accessibilityIdentifier(InterfaceIdentifiers.restoreLayout)
+        HStack(spacing: 10) {
+            Button(String(localized: "Export layout…")) {
+                model.exportLayout()
             }
-            Text(String(localized: "Save your layout to a file, or bring a saved layout back. GridBack names any app from that file that isn't on this Mac."))
+            .accessibilityLabel(String(localized: "Export layout"))
+            .accessibilityIdentifier(InterfaceIdentifiers.exportLayout)
+            Button(String(localized: "Restore layout…")) {
+                model.restoreLayout()
+            }
+            .accessibilityLabel(String(localized: "Restore layout"))
+            .accessibilityIdentifier(InterfaceIdentifiers.restoreLayout)
+        }
+        Text(String(localized: "Save your layout to a file, or bring a saved layout back. GridBack names any app from that file that isn't on this Mac."))
+            .font(.callout)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier(InterfaceIdentifiers.layoutFileNote)
+    }
+
+    @ViewBuilder
+    private var launchpadSection: some View {
+        Button(String(localized: "Import old Launchpad layout…")) {
+            model.importOldLaunchpadLayout()
+        }
+        .disabled(model.launchpadImportAvailability != .ready)
+
+        if let reason = model.launchpadImportAvailability.reason ?? previewLaunchpadReason {
+            Text(reason)
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier(InterfaceIdentifiers.layoutFileNote)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private var launchpadSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Button(String(localized: "Import old Launchpad layout…")) {
-                model.importOldLaunchpadLayout()
-            }
-            .disabled(model.launchpadImportAvailability != .ready)
-
-            if let reason = model.launchpadImportAvailability.reason ?? previewLaunchpadReason {
-                Text(reason)
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
+    @ViewBuilder
     private func folderSection(
         place: String?,
         status: String,
@@ -373,46 +357,43 @@ struct SettingsTabView: View {
         action: FolderAccessAction?,
         busy: Bool
     ) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            if let place {
-                Text(place)
-                    .font(.body)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            HStack(alignment: .center, spacing: 12) {
-                Text(status)
-                    .font(.body)
-                    .foregroundStyle(.primary)
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 8)
-                if let action {
-                    Button(FolderAccessStatusCopy.buttonTitle(action)) {
-                        switch action {
-                        case .allow:
-                            model.requestFolderAllow()
-                        case .askAgain:
-                            model.requestFolderAskAgain()
-                        case .openPrivacySettings:
-                            model.openFolderPrivacySettings()
-                        }
+        if let place {
+            Text(place)
+                .font(.body)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        HStack(alignment: .center, spacing: 12) {
+            Text(status)
+                .font(.body)
+                .foregroundStyle(.primary)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 8)
+            if let action {
+                Button(FolderAccessStatusCopy.buttonTitle(action)) {
+                    switch action {
+                    case .allow:
+                        model.requestFolderAllow()
+                    case .askAgain:
+                        model.requestFolderAskAgain()
+                    case .openPrivacySettings:
+                        model.openFolderPrivacySettings()
                     }
-                    .disabled(busy)
                 }
-            }
-            if let detail {
-                Text(detail)
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            if let hint {
-                Text(hint)
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                .disabled(busy)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        if let detail {
+            Text(detail)
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        if let hint {
+            Text(hint)
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     /// CFBundleShortVersionString and CFBundleVersion from this app's bundle.
@@ -504,7 +485,6 @@ private struct MacOverlapNote: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Divider()
             HStack(alignment: .top, spacing: 6) {
                 Image(systemName: "info.circle")
                     .font(.caption)
@@ -558,23 +538,19 @@ private struct HowToUseSection: View {
 
     var body: some View {
         let lines = HowToUseGridBack.lines(shortcut: model.shortcut)
-        VStack(alignment: .leading, spacing: 10) {
-            Text(HowToUseGridBack.heading)
-                .font(.headline)
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier(HowToUseGridBack.sectionID)
-                .id(HowToUseGridBack.sectionID)
-            ForEach(Array(lines.enumerated()), id: \.offset) { index, line in
-                Text(line.text)
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(line.accessibilityLabel)
-                    .accessibilityIdentifier(index == 0 ? HowToUseGridBack.shortcutLineID : "howToLine.\(index)")
-            }
+        Text(HowToUseGridBack.heading)
+            .font(.headline)
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityIdentifier(HowToUseGridBack.sectionID)
+            .id(HowToUseGridBack.sectionID)
+        ForEach(Array(lines.enumerated()), id: \.offset) { index, line in
+            Text(line.text)
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(line.accessibilityLabel)
+                .accessibilityIdentifier(index == 0 ? HowToUseGridBack.shortcutLineID : "howToLine.\(index)")
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .contain)
     }
 }

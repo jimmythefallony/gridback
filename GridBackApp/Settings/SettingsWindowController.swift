@@ -8,9 +8,27 @@ import SwiftUI
 private final class SettingsTabsController: NSTabViewController {
     var onSelect: (() -> Void)?
 
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        tabStyle = .toolbar
+        // The window title follows this controller. Child hosting controllers
+        // start with no title, and a nil child title becomes "Untitled".
+        canPropagateSelectedChildViewControllerTitle = false
+    }
+
     override func tabView(_ tabView: NSTabView, didSelect tabViewItem: NSTabViewItem?) {
         super.tabView(tabView, didSelect: tabViewItem)
+        applySelectedTitle()
         onSelect?()
+    }
+
+    /// Names the window after the selected tab, including the first tab before it is clicked.
+    func applySelectedTitle() {
+        guard tabViewItems.indices.contains(selectedTabViewItemIndex) else { return }
+        let label = tabViewItems[selectedTabViewItemIndex].label
+        guard !label.isEmpty else { return }
+        title = label
+        view.window?.title = label
     }
 }
 
@@ -42,6 +60,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
             observeContentSize(model: model, loginItem: loginItem)
         }
         selectTab(chrome.tab)
+        tabsController?.applySelectedTitle()
         fitToScreen()
         NSApp.unhide(nil)
         // Cooperative activate() is sometimes declined for an accessory app, so
@@ -51,10 +70,12 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         settingsWindow?.center()
         fitToScreen()
         settingsWindow?.makeKeyAndOrderFront(nil)
+        tabsController?.applySelectedTitle()
         onNeedsRefresh?()
         logShowFront(pass: "now")
         DispatchQueue.main.async { [weak self] in
             // The tab toolbar is in place after the first layout, so measure again.
+            self?.tabsController?.applySelectedTitle()
             self?.fitToScreen()
             self?.logShowFront(pass: "next")
         }
@@ -64,6 +85,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
     private func makeWindow(model: GridBackModel, loginItem: LoginItemModel) -> NSWindow {
         let tabs = SettingsTabsController()
         tabs.tabStyle = .toolbar
+        tabs.canPropagateSelectedChildViewControllerTitle = false
         if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
             tabs.transitionOptions = []
         }
@@ -71,6 +93,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
             let hosting = NSHostingController(
                 rootView: SettingsTabView(tab: tab, model: model, loginItem: loginItem)
             )
+            hosting.title = tab.title
             hosting.sizingOptions = [.preferredContentSize]
             let item = NSTabViewItem(viewController: hosting)
             item.label = tab.title
@@ -83,6 +106,8 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         }
         let window = NSWindow(contentViewController: tabs)
         window.styleMask = [.titled, .closable]
+        window.title = SettingsTab.general.title
+        tabs.applySelectedTitle()
         window.isReleasedWhenClosed = false
         window.delegate = self
         // A floating window would cover System Settings after the privacy link.
@@ -98,7 +123,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
               SettingsTab.allCases.indices.contains(tabsController.selectedTabViewItemIndex) else { return }
         let tab = SettingsTab.allCases[tabsController.selectedTabViewItemIndex]
         chrome.select(tab)
-        settingsWindow?.title = tab.title
+        tabsController.applySelectedTitle()
         fitToScreen()
     }
 
@@ -106,7 +131,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
     private func selectTab(_ tab: SettingsTab) {
         guard let index = SettingsTab.allCases.firstIndex(of: tab) else { return }
         tabsController?.selectedTabViewItemIndex = index
-        settingsWindow?.title = tab.title
+        tabsController?.applySelectedTitle()
     }
 
     /// A note appearing or disappearing changes the tab's height.
@@ -205,6 +230,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
     }
 
     func windowDidBecomeKey(_ notification: Notification) {
+        tabsController?.applySelectedTitle()
         onNeedsRefresh?()
     }
 
